@@ -604,9 +604,8 @@ class AcademicCalendarTab extends StatefulWidget {
 }
 
 class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
-  String _calendarMode = 'hijri';
+  String _calendarMode = 'gregorian';
 
-  // 12 شهراً ميلادياً تبدأ من محرم/نهاية السنة (ديسمبر 2026) وتستمر إلى نوفمبر 2027
   final _gregMonths = [
     DateTime(2026, 12, 1),
     DateTime(2027, 1, 1),
@@ -652,127 +651,129 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     'ديسمبر',
   ];
 
-  // اليوم الحالي (بعد اختبارات الشهرية والشفهية وقبل الاختبارات النهائية)
+  // اليوم الحالي: 12 ديسمبر 2026 م (الموافق تقريباً 2 رجب 1448 هـ)
   final DateTime _today = DateTime(2026, 12, 12);
   final int _todayHijriMonthIndex = 6; // رجب
   final int _todayHijriDay = 2; // 2 رجب
 
   int _gregMonthIndex = 0;
   int _hijriMonthIndex = 6;
+  bool _weekReminderEnabled = true;
 
   late final PageController _gregPageController;
   late final PageController _hijriPageController;
 
-  // إجازات هجرية كاملة الأيام (باللون الأخضر) حسب جدولك:
+  // إجازات ميلادية ممتدة باللون الأخضر
+  final _gregHolidayRanges = [
+    {
+      'start': DateTime(2027, 1, 7),
+      'end': DateTime(2027, 1, 14),
+      'title': 'إجازة نهاية الفصل الدراسي الأول',
+    },
+    {
+      'start': DateTime(2027, 2, 21),
+      'end': DateTime(2027, 2, 24),
+      'title': 'إجازة يوم التأسيس',
+    },
+    {
+      'start': DateTime(2027, 3, 1),
+      'end': DateTime(2027, 3, 14),
+      'title': 'إجازة عيد الفطر المبارك',
+    },
+    {
+      'start': DateTime(2027, 5, 16),
+      'end': DateTime(2027, 6, 1),
+      'title': 'إجازة ذو الحجة والأضحى (1 إلى 16 ذو الحجة)',
+    },
+  ];
+
+  // فترات الاختبارات الميلادية (باللون الأحمر - الأحد إلى الخميس فقط، بدون جمعة أو سبت):
+  // بعد 12/12: أسبوع فاضي، ثم أسبوع اختبارات شفهية وعملية، ثم أسبوع فاضي (27/12 - 31/12)،
+  // ثم الاختبارات النهائية لنهاية الفصل الأول من 3 يناير إلى 6 يناير 2027
+  final _gregExamRanges = [
+    {
+      'start': DateTime(2026, 12, 20),
+      'end': DateTime(2026, 12, 24),
+      'title': 'الاختبارات الشفهية والعملية (الأحد - الخميس)',
+    },
+    {
+      'start': DateTime(2027, 1, 3),
+      'end': DateTime(2027, 1, 6),
+      'title': 'الاختبارات النهائية لنهاية الفصل الأول (3 - 6 يناير)',
+    },
+  ];
+
+  // إجازات هجرية ممتدة باللون الأخضر:
   // - رمضان: 12 إلى 15 إجازة التأسيس، و19 إلى 30 إجازة الفطر
   // - شوال: 1 إلى 4 إجازة العيد، والعودة 5 شوال
-  // - ذو القعدة: إجازة مطولة يوم الأحد (10 ذو القعدة كمثال ليوم الأحد)
+  // - ذو القعدة: إجازة مطولة يوم الأحد (10 ذو القعدة)
   // - ذو الحجة: 1 إلى 16 إجازة (16 يوماً)، والعودة الأحد 17 ذو الحجة
-  // - محرم / نهاية العام: 20 إلى 30 ممتدة إلى مطلع السنة التالية
+  // - محرم: 20 إلى 30 نهاية العام
   final _hijriHolidayRanges = [
     {
-      'mIdx': 8, // رمضان
+      'mIdx': 8,
       'startDay': 12,
       'endDay': 15,
       'title': 'إجازة يوم التأسيس (12 - 15 رمضان)',
     },
     {
-      'mIdx': 8, // رمضان
+      'mIdx': 8,
       'startDay': 19,
       'endDay': 30,
       'title': 'إجازة عيد الفطر المبارك (19 - 30 رمضان)',
     },
     {
-      'mIdx': 9, // شوال
+      'mIdx': 9,
       'startDay': 1,
       'endDay': 4,
       'title': 'إجازة عيد الفطر (1 - 4 شوال • العودة 5 شوال)',
     },
     {
-      'mIdx': 10, // ذو القعدة
+      'mIdx': 10,
       'startDay': 10,
       'endDay': 10,
       'title': 'إجازة مطولة (يوم الأحد في ذو القعدة)',
     },
     {
-      'mIdx': 11, // ذو الحجة
+      'mIdx': 11,
       'startDay': 1,
       'endDay': 16,
       'title': 'إجازة ذو الحجة (1 إلى 16 • العودة الأحد 17 ذو الحجة)',
     },
     {
-      'mIdx': 0, // محرم / نهاية العام
+      'mIdx': 0,
       'startDay': 20,
       'endDay': 30,
       'title': 'إجازة نهاية العام (تبدأ 20/12 وتمتد إلى السنة الجديدة)',
     },
   ];
 
-  // الاختبارات الهجرية (باللون الأحمر):
-  // - الشهرية والشفهية: قبل اليوم الحالي (جمادى الآخرة)
-  // - الشهرية في ذو القعدة: أسبوع كامل
-  // - النهائية: بعد اليوم الحالي (شعبان / ما بعد اليوم الحالي)
+  // اختبارات هجرية (باللون الأحمر - أيام الدراسة الأحد إلى الخميس فقط، بدون جمعة أو سبت):
+  // - بعد 2 رجب: أسبوع فاضي، ثم أسبوع اختبارات شفهية وعملية (10 - 14 رجب)،
+  //   ثم أسبوع فاضي (17 - 21 رجب)، ثم الاختبارات النهائية (24 - 27 رجب)
   final _hijriExamRanges = [
     {
-      'mIdx': 5, // جمادى الآخرة (قبل اليوم الحالي)
-      'startDay': 14,
-      'endDay': 20,
-      'title': 'الاختبارات الشهرية والشفهية (سابقة)',
-    },
-    {
-      'mIdx': 10, // ذو القعدة
-      'startDay': 1,
-      'endDay': 7,
-      'title': 'أسبوع الاختبارات الشهرية (ذو القعدة)',
-    },
-    {
-      'mIdx': 7, // شعبان (بعد اليوم الحالي)
+      'mIdx': 6,
       'startDay': 10,
-      'endDay': 16,
-      'title': 'أسبوع الاختبارات النهائية (بعد اليوم الحالي)',
-    },
-  ];
-
-  // فترات الإجازات الميلادية (باللون الأخضر) متوافقة مع نهاية العام وفترات الإجازات
-  final _gregHolidayRanges = [
-    {
-      'start': DateTime(2026, 12, 20),
-      'end': DateTime(2026, 12, 31),
-      'title': 'إجازة نهاية العام (تبدأ 20/12 وتمتد إلى مطلع السنة الجديدة)',
+      'endDay': 14,
+      'title': 'الاختبارات الشفهية والعملية (الأحد - الخميس)',
     },
     {
-      'start': DateTime(2027, 1, 1),
-      'end': DateTime(2027, 1, 5),
-      'title': 'امتداد إجازة نهاية العام ومطلع السنة الجديدة',
+      'mIdx': 6,
+      'startDay': 24,
+      'endDay': 27,
+      'title': 'الاختبارات النهائية لنهاية الفصل الأول (24 - 27 رجب)',
     },
     {
-      'start': DateTime(2027, 3, 1),
-      'end': DateTime(2027, 3, 12),
-      'title': 'إجازة عيد الفطر المبارك',
-    },
-    {
-      'start': DateTime(2027, 5, 12),
-      'end': DateTime(2027, 5, 27),
-      'title': 'إجازة ذو الحجة والأضحى (1 إلى 16 ذو الحجة)',
-    },
-  ];
-
-  // فترات الاختبارات الميلادية (باللون الأحمر): شهرية قبل اليوم، ونهائية بعد اليوم
-  final _gregExamRanges = [
-    {
-      'start': DateTime(2026, 11, 22),
-      'end': DateTime(2026, 11, 28),
-      'title': 'الاختبارات الشهرية والشفهية (سابقة)',
-    },
-    {
-      'start': DateTime(2027, 2, 1),
-      'end': DateTime(2027, 2, 7),
-      'title': 'أسبوع الاختبارات النهائية (بعد اليوم الحالي)',
+      'mIdx': 10,
+      'startDay': 3,
+      'endDay': 7,
+      'title': 'أسبوع الاختبارات الشهرية (ذو القعدة • الأحد - الخميس)',
     },
   ];
 
   final _qiyasPlans = <String, Map<String, dynamic>>{};
-  String _selectedKey = 'h_1448-7-2';
+  String _selectedKey = 'g_2026-12-12';
 
   @override
   void initState() {
@@ -793,6 +794,11 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
+  bool _isSchoolDayGreg(DateTime d) =>
+      d.weekday != DateTime.friday && d.weekday != DateTime.saturday;
+
+  bool _isSchoolDayHijriCol(int colIndex) => colIndex != 5 && colIndex != 6;
+
   String? _gregHolidayTitle(DateTime d) {
     final nd = _norm(d);
     for (final r in _gregHolidayRanges) {
@@ -805,7 +811,9 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     return null;
   }
 
+  // الاختبارات المدرسية الحمراء تظهر فقط في أيام الدراسة (الأحد - الخميس)
   String? _gregExamTitle(DateTime d) {
+    if (!_isSchoolDayGreg(d)) return null;
     final nd = _norm(d);
     for (final r in _gregExamRanges) {
       final s = _norm(r['start'] as DateTime);
@@ -828,7 +836,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     return null;
   }
 
-  String? _hijriExamTitle(int mIdx, int day) {
+  String? _hijriExamTitle(int mIdx, int day, int colIndex) {
+    if (!_isSchoolDayHijriCol(colIndex)) return null;
     for (final r in _hijriExamRanges) {
       if (r['mIdx'] == mIdx &&
           day >= (r['startDay'] as int) &&
@@ -890,12 +899,12 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'تحديد اختبار قياس — $titleLabel',
+                'تحديد اختبار — $titleLabel',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               const Text(
-                'اختر نوع الاختبار ليُلوّن اليوم وتُحسب لك الأيام المتبقية وخطة التأسيس والتدريب والمراجعة:',
+                'اختر نوع الاختبار ليُلوّن اليوم وتُحسب لك الأيام المتبقية وخطة التأسيس والتدريب والمراجعة مع تنبيه قبل أسبوع:',
                 style: TextStyle(color: Colors.black54, fontSize: 13),
               ),
               const SizedBox(height: 16),
@@ -916,6 +925,15 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                         };
                       });
                       Navigator.pop(ctx);
+                      if (_weekReminderEnabled && diffDays > 0 && diffDays <= 7) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'تنبيه: باقي $diffDays يوم على اختبار $examType ($titleLabel)!',
+                            ),
+                          ),
+                        );
+                      }
                     },
                   );
                 }).toList(),
@@ -951,6 +969,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
       final foundationDays = (remaining * 0.50).round();
       final trainingDays = (remaining * 0.30).round();
       final reviewDays = remaining - foundationDays - trainingDays;
+      final isWithinWeek = diffDays > 0 && diffDays <= 7;
 
       return Card(
         color: const Color(0xFFF3E5F5),
@@ -972,6 +991,24 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                         : 'تاريخ الاختبار مضى منذ ${diffDays.abs()} يوم'),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
+              if (isWithinWeek && _weekReminderEnabled) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF8E1),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.amber),
+                  ),
+                  child: Text(
+                    '🔔 تذكير قبل أسبوع: باقي على اختبار $examType أسبوع أو أقل ($remaining يوم) — استعد للمراجعة النهائية!',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ],
               if (remaining > 0) ...[
                 const SizedBox(height: 8),
                 Text('• خطة التأسيس (50%): $foundationDays يوم'),
@@ -1010,12 +1047,17 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
       }
 
       if (examTitle != null) {
+        final withinWeek = diff > 0 && diff <= 7;
         return Card(
           color: const Color(0xFFFFEBEE),
           child: ListTile(
             leading: const Icon(Icons.assignment_late, color: Colors.red),
             title: Text(examTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('$label • ضمن فترة الاختبارات بالأحمر'),
+            subtitle: Text(
+              withinWeek && _weekReminderEnabled
+                  ? '$label • 🔔 تذكير: باقي أسبوع أو أقل ($diff يوم)'
+                  : '$label • يوم دراسي ضمن فترة الاختبارات بالأحمر',
+            ),
           ),
         );
       }
@@ -1049,7 +1091,6 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
       final label = '$hDay $hName $hYear هـ';
       final diff = _approxHijriDaysFromToday(mIdx, hDay);
       final holiday = _hijriHolidayTitle(mIdx, hDay);
-      final examTitle = _hijriExamTitle(mIdx, hDay);
 
       if (holiday != null) {
         return Card(
@@ -1062,24 +1103,13 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
         );
       }
 
-      if (examTitle != null) {
-        return Card(
-          color: const Color(0xFFFFEBEE),
-          child: ListTile(
-            leading: const Icon(Icons.assignment_late, color: Colors.red),
-            title: Text(examTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('$label • ضمن أسبوع الاختبارات بالأحمر'),
-          ),
-        );
-      }
-
       return Card(
         child: ListTile(
           leading: const Icon(Icons.event_available, color: Color(0xFF3F51B5)),
           title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
           subtitle: Text(
             diff == 0
-                ? 'اليوم الحالي'
+                ? 'اليوم الحالي (تقريبي)'
                 : (diff > 0
                     ? 'بعد حوالي $diff يوم من اليوم'
                     : 'قبل حوالي ${diff.abs()} يوم'),
@@ -1116,7 +1146,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
         final dayNum = index - emptyCells + 1;
         final date = DateTime(monthDate.year, monthDate.month, dayNum);
         final key = _gregKey(date);
-        final isSaturday = date.weekday == DateTime.saturday;
+        final isWeekend =
+            date.weekday == DateTime.friday || date.weekday == DateTime.saturday;
 
         Color bgColor = Colors.white;
         String badge = '';
@@ -1169,7 +1200,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
-                    color: isSaturday ? Colors.black54 : Colors.black87,
+                    color: isWeekend ? Colors.black45 : Colors.black87,
                   ),
                 ),
                 if (badge.isNotEmpty)
@@ -1212,7 +1243,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
         final dayNum = index - emptyCells + 1;
         final key = _hijriKey(mIdx, dayNum);
         final colIndex = index % 7;
-        final isSaturday = colIndex == 6;
+        final isWeekend = colIndex == 5 || colIndex == 6;
 
         Color bgColor = Colors.white;
         String badge = '';
@@ -1220,7 +1251,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
         final isTodayHijri =
             mIdx == _todayHijriMonthIndex && dayNum == _todayHijriDay;
         final holidayTitle = _hijriHolidayTitle(mIdx, dayNum);
-        final examTitle = _hijriExamTitle(mIdx, dayNum);
+        final examTitle = _hijriExamTitle(mIdx, dayNum, colIndex);
 
         if (isTodayHijri) {
           bgColor = const Color(0xFFFFF176);
@@ -1267,7 +1298,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 14,
-                    color: isSaturday ? Colors.black54 : Colors.black87,
+                    color: isWeekend ? Colors.black45 : Colors.black87,
                   ),
                 ),
                 if (badge.isNotEmpty)
@@ -1312,22 +1343,32 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
             children: [
               Expanded(
                 child: ChoiceChip(
-                  label: const Center(child: Text('التقويم الهجري (12 شهر)')),
-                  selected: isHijri,
-                  onSelected: (_) => setState(() => _calendarMode = 'hijri'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ChoiceChip(
                   label: const Center(child: Text('التقويم الميلادي (12 شهر)')),
                   selected: !isHijri,
                   onSelected: (_) => setState(() => _calendarMode = 'gregorian'),
                 ),
               ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ChoiceChip(
+                  label: const Center(child: Text('التقويم الهجري (12 شهر)')),
+                  selected: isHijri,
+                  onSelected: (_) => setState(() => _calendarMode = 'hijri'),
+                ),
+              ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'تذكير قبل الاختبار بأسبوع (قدرات / تحصيلي / STEP / نهائي)',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            value: _weekReminderEnabled,
+            onChanged: (v) => setState(() => _weekReminderEnabled = v),
+          ),
+          const SizedBox(height: 6),
           SizedBox(
             height: 40,
             child: ListView.separated(
@@ -1395,14 +1436,14 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
             ),
             itemCount: 7,
             itemBuilder: (_, idx) {
-              final isSaturday = idx == 6;
+              final isWeekend = idx == 5 || idx == 6;
               return Center(
                 child: Text(
                   weekDays[idx],
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
-                    color: isSaturday ? Colors.black45 : Colors.black87,
+                    color: isWeekend ? Colors.black45 : Colors.black87,
                   ),
                 ),
               );
