@@ -606,6 +606,7 @@ class AcademicCalendarTab extends StatefulWidget {
 class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
   String _calendarMode = 'hijri';
 
+  // 12 شهراً ميلادياً تبدأ من محرم/نهاية السنة (ديسمبر 2026) وتستمر إلى نوفمبر 2027
   final _gregMonths = [
     DateTime(2026, 12, 1),
     DateTime(2027, 1, 1),
@@ -651,9 +652,10 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     'ديسمبر',
   ];
 
+  // اليوم الحالي (بعد اختبارات الشهرية والشفهية وقبل الاختبارات النهائية)
   final DateTime _today = DateTime(2026, 12, 12);
-  final int _todayHijriMonthIndex = 6;
-  final int _todayHijriDay = 2;
+  final int _todayHijriMonthIndex = 6; // رجب
+  final int _todayHijriDay = 2; // 2 رجب
 
   int _gregMonthIndex = 0;
   int _hijriMonthIndex = 6;
@@ -661,102 +663,116 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
   late final PageController _gregPageController;
   late final PageController _hijriPageController;
 
+  // إجازات هجرية كاملة الأيام (باللون الأخضر) حسب جدولك:
+  // - رمضان: 12 إلى 15 إجازة التأسيس، و19 إلى 30 إجازة الفطر
+  // - شوال: 1 إلى 4 إجازة العيد، والعودة 5 شوال
+  // - ذو القعدة: إجازة مطولة يوم الأحد (10 ذو القعدة كمثال ليوم الأحد)
+  // - ذو الحجة: 1 إلى 16 إجازة (16 يوماً)، والعودة الأحد 17 ذو الحجة
+  // - محرم / نهاية العام: 20 إلى 30 ممتدة إلى مطلع السنة التالية
+  final _hijriHolidayRanges = [
+    {
+      'mIdx': 8, // رمضان
+      'startDay': 12,
+      'endDay': 15,
+      'title': 'إجازة يوم التأسيس (12 - 15 رمضان)',
+    },
+    {
+      'mIdx': 8, // رمضان
+      'startDay': 19,
+      'endDay': 30,
+      'title': 'إجازة عيد الفطر المبارك (19 - 30 رمضان)',
+    },
+    {
+      'mIdx': 9, // شوال
+      'startDay': 1,
+      'endDay': 4,
+      'title': 'إجازة عيد الفطر (1 - 4 شوال • العودة 5 شوال)',
+    },
+    {
+      'mIdx': 10, // ذو القعدة
+      'startDay': 10,
+      'endDay': 10,
+      'title': 'إجازة مطولة (يوم الأحد في ذو القعدة)',
+    },
+    {
+      'mIdx': 11, // ذو الحجة
+      'startDay': 1,
+      'endDay': 16,
+      'title': 'إجازة ذو الحجة (1 إلى 16 • العودة الأحد 17 ذو الحجة)',
+    },
+    {
+      'mIdx': 0, // محرم / نهاية العام
+      'startDay': 20,
+      'endDay': 30,
+      'title': 'إجازة نهاية العام (تبدأ 20/12 وتمتد إلى السنة الجديدة)',
+    },
+  ];
+
+  // الاختبارات الهجرية (باللون الأحمر):
+  // - الشهرية والشفهية: قبل اليوم الحالي (جمادى الآخرة)
+  // - الشهرية في ذو القعدة: أسبوع كامل
+  // - النهائية: بعد اليوم الحالي (شعبان / ما بعد اليوم الحالي)
+  final _hijriExamRanges = [
+    {
+      'mIdx': 5, // جمادى الآخرة (قبل اليوم الحالي)
+      'startDay': 14,
+      'endDay': 20,
+      'title': 'الاختبارات الشهرية والشفهية (سابقة)',
+    },
+    {
+      'mIdx': 10, // ذو القعدة
+      'startDay': 1,
+      'endDay': 7,
+      'title': 'أسبوع الاختبارات الشهرية (ذو القعدة)',
+    },
+    {
+      'mIdx': 7, // شعبان (بعد اليوم الحالي)
+      'startDay': 10,
+      'endDay': 16,
+      'title': 'أسبوع الاختبارات النهائية (بعد اليوم الحالي)',
+    },
+  ];
+
+  // فترات الإجازات الميلادية (باللون الأخضر) متوافقة مع نهاية العام وفترات الإجازات
   final _gregHolidayRanges = [
     {
       'start': DateTime(2026, 12, 20),
-      'end': DateTime(2026, 12, 27),
-      'title': 'إجازة نهاية الفصل الدراسي الأول',
+      'end': DateTime(2026, 12, 31),
+      'title': 'إجازة نهاية العام (تبدأ 20/12 وتمتد إلى مطلع السنة الجديدة)',
     },
     {
-      'start': DateTime(2027, 2, 21),
-      'end': DateTime(2027, 2, 24),
-      'title': 'إجازة يوم التأسيس',
+      'start': DateTime(2027, 1, 1),
+      'end': DateTime(2027, 1, 5),
+      'title': 'امتداد إجازة نهاية العام ومطلع السنة الجديدة',
     },
     {
       'start': DateTime(2027, 3, 1),
-      'end': DateTime(2027, 3, 14),
+      'end': DateTime(2027, 3, 12),
       'title': 'إجازة عيد الفطر المبارك',
     },
     {
       'start': DateTime(2027, 5, 12),
-      'end': DateTime(2027, 5, 22),
-      'title': 'إجازة عيد الأضحى المبارك',
-    },
-    {
-      'start': DateTime(2027, 9, 22),
-      'end': DateTime(2027, 9, 25),
-      'title': 'إجازة اليوم الوطني السعودي',
+      'end': DateTime(2027, 5, 27),
+      'title': 'إجازة ذو الحجة والأضحى (1 إلى 16 ذو الحجة)',
     },
   ];
 
+  // فترات الاختبارات الميلادية (باللون الأحمر): شهرية قبل اليوم، ونهائية بعد اليوم
   final _gregExamRanges = [
     {
-      'start': DateTime(2027, 1, 2),
-      'end': DateTime(2027, 1, 8),
-      'title': 'أسبوع الاختبارات النهائية والشفهية',
+      'start': DateTime(2026, 11, 22),
+      'end': DateTime(2026, 11, 28),
+      'title': 'الاختبارات الشهرية والشفهية (سابقة)',
     },
     {
-      'start': DateTime(2027, 4, 10),
-      'end': DateTime(2027, 4, 16),
-      'title': 'أسبوع الاختبارات الشهرية والشفهية',
-    },
-    {
-      'start': DateTime(2027, 6, 5),
-      'end': DateTime(2027, 6, 11),
-      'title': 'أسبوع الاختبارات النهائية',
-    },
-  ];
-
-  final _hijriHolidayRanges = [
-    {
-      'mIdx': 6,
-      'startDay': 12,
-      'endDay': 18,
-      'title': 'إجازة منتصف العام الدراسي',
-    },
-    {
-      'mIdx': 8,
-      'startDay': 1,
-      'endDay': 10,
-      'title': 'إجازة بداية رمضان (1 إلى 10 رمضان)',
-    },
-    {
-      'mIdx': 9,
-      'startDay': 1,
-      'endDay': 10,
-      'title': 'إجازة عيد الفطر المبارك',
-    },
-    {
-      'mIdx': 11,
-      'startDay': 8,
-      'endDay': 16,
-      'title': 'إجازة عيد الأضحى المبارك',
-    },
-  ];
-
-  final _hijriExamRanges = [
-    {
-      'mIdx': 2,
-      'startDay': 15,
-      'endDay': 21,
-      'title': 'أسبوع الاختبارات الشهرية',
-    },
-    {
-      'mIdx': 5,
-      'startDay': 14,
-      'endDay': 20,
-      'title': 'أسبوع الاختبارات النهائية والشفهية',
-    },
-    {
-      'mIdx': 7,
-      'startDay': 10,
-      'endDay': 16,
-      'title': 'أسبوع الاختبارات الشهرية والشفهية',
+      'start': DateTime(2027, 2, 1),
+      'end': DateTime(2027, 2, 7),
+      'title': 'أسبوع الاختبارات النهائية (بعد اليوم الحالي)',
     },
   ];
 
   final _qiyasPlans = <String, Map<String, dynamic>>{};
-  String _selectedKey = 'g_2026-12-12';
+  String _selectedKey = 'h_1448-7-2';
 
   @override
   void initState() {
@@ -1063,7 +1079,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
           title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
           subtitle: Text(
             diff == 0
-                ? 'اليوم الحالي (تقريبي)'
+                ? 'اليوم الحالي'
                 : (diff > 0
                     ? 'بعد حوالي $diff يوم من اليوم'
                     : 'قبل حوالي ${diff.abs()} يوم'),
