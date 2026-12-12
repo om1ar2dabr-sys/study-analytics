@@ -1,0 +1,11 @@
+{
+  "name": "Study Analytics",
+  "short_name": "Study Analytics",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3f51b5",
+  "description": "Study analytics dashboard PWA built with Flutter Material 3.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false
+}
