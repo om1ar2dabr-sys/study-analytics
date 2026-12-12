@@ -27,9 +27,9 @@ class StudyAnalyticsApp extends StatelessWidget {
 
 class StudentProfile {
   final String name;
-  final String stage; // ابتدائي، متوسط، ثانوي، جامعي
-  final String subOption; // الصف أو التخصص
-  final String track; // المسار للثانوي أو الجامعي
+  final String stage;
+  final String subOption;
+  final String track;
   final bool hasQudurat;
   final bool hasTahsili;
   final bool hasStep;
@@ -45,18 +45,18 @@ class StudentProfile {
   });
 
   List<String> get subjects {
-    List<String> list = [];
+    final list = <String>[];
     if (stage == 'ابتدائي') {
-      list = [
+      list.addAll([
         'القرآن الكريم والدراسات الإسلامية',
         'لغتي الجميلة',
         'الرياضيات',
         'العلوم',
         'اللغة الإنجليزية',
         'الدراسات الاجتماعية',
-      ];
+      ]);
     } else if (stage == 'متوسط') {
-      list = [
+      list.addAll([
         'الدراسات الإسلامية',
         'لغتي الخالدة',
         'الرياضيات',
@@ -64,19 +64,19 @@ class StudentProfile {
         'اللغة الإنجليزية',
         'الدراسات الاجتماعية',
         'المهارات الرقمية',
-      ];
+      ]);
     } else if (stage == 'ثانوي') {
       if (track == 'الشرعي') {
-        list = [
+        list.addAll([
           'التوحيد والفقه',
           'الكفايات اللغوية',
           'الرياضيات العامة',
           'التاريخ والجغرافيا',
           'اللغة الإنجليزية',
           'المهارات الرقمية',
-        ];
+        ]);
       } else {
-        list = [
+        list.addAll([
           'الرياضيات',
           'الفيزياء',
           'الكيمياء',
@@ -84,25 +84,25 @@ class StudentProfile {
           'علم الأرض والفضاء',
           'اللغة الإنجليزية',
           'الكفايات اللغوية',
-        ];
+        ]);
       }
     } else if (stage == 'جامعي') {
       if (track == 'علمي وصحي') {
-        list = [
+        list.addAll([
           'مقررات التخصص الأساسية',
           'التفاضل والتكامل / الإحصاء',
           'العلوم الأساسية',
           'المصطلحات الإنجليزية',
           'مهارات البحث العلمي',
-        ];
+        ]);
       } else {
-        list = [
+        list.addAll([
           'مقررات التخصص النظرية',
           'مناهج البحث العلمي',
           'مهارات الاتصال والكتابة',
           'اللغة الإنجليزية',
           'التدريب الميداني',
-        ];
+        ]);
       }
     }
 
@@ -156,7 +156,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   bool _tahsili = true;
   bool _step = false;
 
-  final Map<String, List<String>> _stageOptions = {
+  final _stageOptions = {
     'ابتدائي': [
       'أول ابتدائي',
       'ثاني ابتدائي',
@@ -606,7 +606,7 @@ class AcademicCalendarTab extends StatefulWidget {
 class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
   String _calendarMode = 'hijri';
 
-  final List<DateTime> _gregMonths = [
+  final _gregMonths = [
     DateTime(2026, 12, 1),
     DateTime(2027, 1, 1),
     DateTime(2027, 2, 1),
@@ -621,7 +621,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     DateTime(2027, 11, 1),
   ];
 
-      final _hijriMonths = [
+  final _hijriMonths = [
     {'num': 1, 'name': 'محرم', 'year': 1448, 'days': 30, 'startWeekday': 4},
     {'num': 2, 'name': 'صفر', 'year': 1448, 'days': 29, 'startWeekday': 6},
     {'num': 3, 'name': 'ربيع الأول', 'year': 1448, 'days': 30, 'startWeekday': 0},
@@ -636,7 +636,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     {'num': 12, 'name': 'ذو الحجة', 'year': 1448, 'days': 29, 'startWeekday': 0},
   ];
 
-  final List<String> _arabicGregMonths = [
+  final _arabicGregMonths = [
     'يناير',
     'فبراير',
     'مارس',
@@ -652,8 +652,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
   ];
 
   final DateTime _today = DateTime(2026, 12, 12);
-  final int _todayHijriMonthIndex = 6; // رجب
-  final int _todayHijriDay = 2; // 2 رجب
+  final int _todayHijriMonthIndex = 6;
+  final int _todayHijriDay = 2;
 
   int _gregMonthIndex = 0;
   int _hijriMonthIndex = 6;
@@ -661,23 +661,101 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
   late final PageController _gregPageController;
   late final PageController _hijriPageController;
 
-  final Map<DateTime, String> _holidays = {
-    DateTime(2027, 2, 22): 'إجازة يوم التأسيس',
-    DateTime(2027, 3, 1): 'بداية إجازة عيد الفطر المبارك',
-    DateTime(2027, 3, 11): 'يوم العلم السعودي',
-    DateTime(2027, 5, 13): 'بداية إجازة عيد الأضحى المبارك',
-    DateTime(2027, 9, 23): 'إجازة اليوم الوطني السعودي',
-  };
+  final _gregHolidayRanges = [
+    {
+      'start': DateTime(2026, 12, 20),
+      'end': DateTime(2026, 12, 27),
+      'title': 'إجازة نهاية الفصل الدراسي الأول',
+    },
+    {
+      'start': DateTime(2027, 2, 21),
+      'end': DateTime(2027, 2, 24),
+      'title': 'إجازة يوم التأسيس',
+    },
+    {
+      'start': DateTime(2027, 3, 1),
+      'end': DateTime(2027, 3, 14),
+      'title': 'إجازة عيد الفطر المبارك',
+    },
+    {
+      'start': DateTime(2027, 5, 12),
+      'end': DateTime(2027, 5, 22),
+      'title': 'إجازة عيد الأضحى المبارك',
+    },
+    {
+      'start': DateTime(2027, 9, 22),
+      'end': DateTime(2027, 9, 25),
+      'title': 'إجازة اليوم الوطني السعودي',
+    },
+  ];
 
-  final Set<DateTime> _schoolExamDays = {
-    DateTime(2027, 1, 3),
-    DateTime(2027, 1, 4),
-    DateTime(2027, 1, 5),
-    DateTime(2027, 1, 6),
-  };
+  final _gregExamRanges = [
+    {
+      'start': DateTime(2027, 1, 2),
+      'end': DateTime(2027, 1, 8),
+      'title': 'أسبوع الاختبارات النهائية والشفهية',
+    },
+    {
+      'start': DateTime(2027, 4, 10),
+      'end': DateTime(2027, 4, 16),
+      'title': 'أسبوع الاختبارات الشهرية والشفهية',
+    },
+    {
+      'start': DateTime(2027, 6, 5),
+      'end': DateTime(2027, 6, 11),
+      'title': 'أسبوع الاختبارات النهائية',
+    },
+  ];
 
-  final Map<String, Map<String, dynamic>> _qiyasPlans = {};
+  final _hijriHolidayRanges = [
+    {
+      'mIdx': 6,
+      'startDay': 12,
+      'endDay': 18,
+      'title': 'إجازة منتصف العام الدراسي',
+    },
+    {
+      'mIdx': 8,
+      'startDay': 1,
+      'endDay': 10,
+      'title': 'إجازة بداية رمضان (1 إلى 10 رمضان)',
+    },
+    {
+      'mIdx': 9,
+      'startDay': 1,
+      'endDay': 10,
+      'title': 'إجازة عيد الفطر المبارك',
+    },
+    {
+      'mIdx': 11,
+      'startDay': 8,
+      'endDay': 16,
+      'title': 'إجازة عيد الأضحى المبارك',
+    },
+  ];
 
+  final _hijriExamRanges = [
+    {
+      'mIdx': 2,
+      'startDay': 15,
+      'endDay': 21,
+      'title': 'أسبوع الاختبارات الشهرية',
+    },
+    {
+      'mIdx': 5,
+      'startDay': 14,
+      'endDay': 20,
+      'title': 'أسبوع الاختبارات النهائية والشفهية',
+    },
+    {
+      'mIdx': 7,
+      'startDay': 10,
+      'endDay': 16,
+      'title': 'أسبوع الاختبارات الشهرية والشفهية',
+    },
+  ];
+
+  final _qiyasPlans = <String, Map<String, dynamic>>{};
   String _selectedKey = 'g_2026-12-12';
 
   @override
@@ -698,6 +776,52 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
 
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
+
+  String? _gregHolidayTitle(DateTime d) {
+    final nd = _norm(d);
+    for (final r in _gregHolidayRanges) {
+      final s = _norm(r['start'] as DateTime);
+      final e = _norm(r['end'] as DateTime);
+      if (!nd.isBefore(s) && !nd.isAfter(e)) {
+        return r['title'] as String;
+      }
+    }
+    return null;
+  }
+
+  String? _gregExamTitle(DateTime d) {
+    final nd = _norm(d);
+    for (final r in _gregExamRanges) {
+      final s = _norm(r['start'] as DateTime);
+      final e = _norm(r['end'] as DateTime);
+      if (!nd.isBefore(s) && !nd.isAfter(e)) {
+        return r['title'] as String;
+      }
+    }
+    return null;
+  }
+
+  String? _hijriHolidayTitle(int mIdx, int day) {
+    for (final r in _hijriHolidayRanges) {
+      if (r['mIdx'] == mIdx &&
+          day >= (r['startDay'] as int) &&
+          day <= (r['endDay'] as int)) {
+        return r['title'] as String;
+      }
+    }
+    return null;
+  }
+
+  String? _hijriExamTitle(int mIdx, int day) {
+    for (final r in _hijriExamRanges) {
+      if (r['mIdx'] == mIdx &&
+          day >= (r['startDay'] as int) &&
+          day <= (r['endDay'] as int)) {
+        return r['title'] as String;
+      }
+    }
+    return null;
+  }
 
   String _gregKey(DateTime d) =>
       'g_${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -855,8 +979,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
       );
       final label = '${d.day} ${_arabicGregMonths[d.month - 1]} ${d.year} م';
       final diff = d.difference(_norm(_today)).inDays;
-      final holiday = _holidays[_norm(d)];
-      final isExam = _schoolExamDays.contains(_norm(d));
+      final holiday = _gregHolidayTitle(d);
+      final examTitle = _gregExamTitle(d);
 
       if (holiday != null) {
         return Card(
@@ -864,18 +988,18 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
           child: ListTile(
             leading: const Icon(Icons.celebration, color: Colors.green),
             title: Text(holiday, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('$label • إجازة معتمدة'),
+            subtitle: Text('$label • إجازة ممتدة بالأخضر'),
           ),
         );
       }
 
-      if (isExam) {
+      if (examTitle != null) {
         return Card(
           color: const Color(0xFFFFEBEE),
           child: ListTile(
             leading: const Icon(Icons.assignment_late, color: Colors.red),
-            title: const Text('يوم اختبار دراسي', style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('$label • استعد جيداً وراجع ملخصاتك'),
+            title: Text(examTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('$label • ضمن فترة الاختبارات بالأحمر'),
           ),
         );
       }
@@ -904,9 +1028,34 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
       final hYear = int.parse(parts[0]);
       final hNum = int.parse(parts[1]);
       final hDay = int.parse(parts[2]);
-      final hName = _hijriMonths[hNum - 1]['name'] as String;
+      final mIdx = hNum - 1;
+      final hName = _hijriMonths[mIdx]['name'] as String;
       final label = '$hDay $hName $hYear هـ';
-      final diff = _approxHijriDaysFromToday(hNum - 1, hDay);
+      final diff = _approxHijriDaysFromToday(mIdx, hDay);
+      final holiday = _hijriHolidayTitle(mIdx, hDay);
+      final examTitle = _hijriExamTitle(mIdx, hDay);
+
+      if (holiday != null) {
+        return Card(
+          color: const Color(0xFFE8F5E9),
+          child: ListTile(
+            leading: const Icon(Icons.celebration, color: Colors.green),
+            title: Text(holiday, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('$label • إجازة ممتدة بالأخضر'),
+          ),
+        );
+      }
+
+      if (examTitle != null) {
+        return Card(
+          color: const Color(0xFFFFEBEE),
+          child: ListTile(
+            leading: const Icon(Icons.assignment_late, color: Colors.red),
+            title: Text(examTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('$label • ضمن أسبوع الاختبارات بالأحمر'),
+          ),
+        );
+      }
 
       return Card(
         child: ListTile(
@@ -956,6 +1105,9 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
         Color bgColor = Colors.white;
         String badge = '';
 
+        final holidayTitle = _gregHolidayTitle(date);
+        final examTitle = _gregExamTitle(date);
+
         if (_isSameDay(date, _today)) {
           bgColor = const Color(0xFFFFF176);
           badge = 'اليوم';
@@ -965,12 +1117,12 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
           if (type == 'قدرات') bgColor = const Color(0xFFFFCC80);
           if (type == 'تحصيلي') bgColor = const Color(0xFFCE93D8);
           if (type == 'STEP') bgColor = const Color(0xFF81D4FA);
-        } else if (_schoolExamDays.contains(_norm(date))) {
-          bgColor = const Color(0xFFEF9A9A);
-          badge = 'اختبار';
-        } else if (_holidays.containsKey(_norm(date))) {
+        } else if (holidayTitle != null) {
           bgColor = const Color(0xFFA5D6A7);
           badge = 'إجازة';
+        } else if (examTitle != null) {
+          bgColor = const Color(0xFFEF9A9A);
+          badge = 'اختبار';
         }
 
         final isSelected = _selectedKey == key;
@@ -1051,6 +1203,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
 
         final isTodayHijri =
             mIdx == _todayHijriMonthIndex && dayNum == _todayHijriDay;
+        final holidayTitle = _hijriHolidayTitle(mIdx, dayNum);
+        final examTitle = _hijriExamTitle(mIdx, dayNum);
 
         if (isTodayHijri) {
           bgColor = const Color(0xFFFFF176);
@@ -1061,15 +1215,12 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
           if (type == 'قدرات') bgColor = const Color(0xFFFFCC80);
           if (type == 'تحصيلي') bgColor = const Color(0xFFCE93D8);
           if (type == 'STEP') bgColor = const Color(0xFF81D4FA);
-        } else if (mIdx == 8 && dayNum == 15) {
+        } else if (holidayTitle != null) {
           bgColor = const Color(0xFFA5D6A7);
           badge = 'إجازة';
-        } else if (mIdx == 9 && dayNum == 1) {
-          bgColor = const Color(0xFFA5D6A7);
-          badge = 'عيد الفطر';
-        } else if (mIdx == 11 && dayNum == 10) {
-          bgColor = const Color(0xFFA5D6A7);
-          badge = 'عيد الأضحى';
+        } else if (examTitle != null) {
+          bgColor = const Color(0xFFEF9A9A);
+          badge = 'اختبار';
         }
 
         final isSelected = _selectedKey == key;
