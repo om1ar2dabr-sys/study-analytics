@@ -604,8 +604,9 @@ class AcademicCalendarTab extends StatefulWidget {
 }
 
 class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
-  // الأشهر الـ 12 (من ديسمبر 2026 إلى نوفمبر 2027)
-  final List<DateTime> _months = [
+  String _calendarMode = 'hijri';
+
+  final List<DateTime> _gregMonths = [
     DateTime(2026, 12, 1),
     DateTime(2027, 1, 1),
     DateTime(2027, 2, 1),
@@ -620,7 +621,22 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     DateTime(2027, 11, 1),
   ];
 
-  final List<String> _arabicMonths = [
+      final _hijriMonths = [
+    {'num': 1, 'name': 'محرم', 'year': 1448, 'days': 30, 'startWeekday': 4},
+    {'num': 2, 'name': 'صفر', 'year': 1448, 'days': 29, 'startWeekday': 6},
+    {'num': 3, 'name': 'ربيع الأول', 'year': 1448, 'days': 30, 'startWeekday': 0},
+    {'num': 4, 'name': 'ربيع الآخر', 'year': 1448, 'days': 29, 'startWeekday': 2},
+    {'num': 5, 'name': 'جمادى الأولى', 'year': 1448, 'days': 30, 'startWeekday': 3},
+    {'num': 6, 'name': 'جمادى الآخرة', 'year': 1448, 'days': 29, 'startWeekday': 5},
+    {'num': 7, 'name': 'رجب', 'year': 1448, 'days': 30, 'startWeekday': 6},
+    {'num': 8, 'name': 'شعبان', 'year': 1448, 'days': 29, 'startWeekday': 1},
+    {'num': 9, 'name': 'رمضان', 'year': 1448, 'days': 30, 'startWeekday': 2},
+    {'num': 10, 'name': 'شوال', 'year': 1448, 'days': 29, 'startWeekday': 4},
+    {'num': 11, 'name': 'ذو القعدة', 'year': 1448, 'days': 30, 'startWeekday': 5},
+    {'num': 12, 'name': 'ذو الحجة', 'year': 1448, 'days': 29, 'startWeekday': 0},
+  ];
+
+  final List<String> _arabicGregMonths = [
     'يناير',
     'فبراير',
     'مارس',
@@ -635,13 +651,16 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     'ديسمبر',
   ];
 
-  // اليوم الحالي للتطبيق
   final DateTime _today = DateTime(2026, 12, 12);
+  final int _todayHijriMonthIndex = 6; // رجب
+  final int _todayHijriDay = 2; // 2 رجب
 
-  int _selectedMonthIndex = 0;
-  DateTime? _selectedDay;
+  int _gregMonthIndex = 0;
+  int _hijriMonthIndex = 6;
 
-  // إجازات رسمية ومناسبات (باللون الأخضر)
+  late final PageController _gregPageController;
+  late final PageController _hijriPageController;
+
   final Map<DateTime, String> _holidays = {
     DateTime(2027, 2, 22): 'إجازة يوم التأسيس',
     DateTime(2027, 3, 1): 'بداية إجازة عيد الفطر المبارك',
@@ -650,7 +669,6 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     DateTime(2027, 9, 23): 'إجازة اليوم الوطني السعودي',
   };
 
-  // أيام اختبارات دراسية (باللون الأحمر)
   final Set<DateTime> _schoolExamDays = {
     DateTime(2027, 1, 3),
     DateTime(2027, 1, 4),
@@ -658,62 +676,73 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     DateTime(2027, 1, 6),
   };
 
-  // اختبارات قياس يحددها الطالب: 'قدرات' | 'تحصيلي' | 'STEP'
-  final Map<DateTime, String> _userQiyasExams = {};
+  final Map<String, Map<String, dynamic>> _qiyasPlans = {};
+
+  String _selectedKey = 'g_2026-12-12';
+
+  @override
+  void initState() {
+    super.initState();
+    _gregPageController = PageController(initialPage: _gregMonthIndex);
+    _hijriPageController = PageController(initialPage: _hijriMonthIndex);
+  }
+
+  @override
+  void dispose() {
+    _gregPageController.dispose();
+    _hijriPageController.dispose();
+    super.dispose();
+  }
 
   DateTime _norm(DateTime d) => DateTime(d.year, d.month, d.day);
 
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  String _monthTitle(DateTime m) => '${_arabicMonths[m.month - 1]} ${m.year} م';
+  String _gregKey(DateTime d) =>
+      'g_${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  int _daysInMonth(DateTime m) => DateTime(m.year, m.month + 1, 0).day;
-
-  // تحويل weekday في Dart (1=الاثنين .. 7=الأحد) إلى فهرس يبدأ بالأحد (0=الأحد .. 6=السبت)
-  int _leadingEmptyCells(DateTime m) {
-    final firstWeekday = DateTime(m.year, m.month, 1).weekday;
-    return firstWeekday % 7;
+  String _hijriKey(int mIdx, int day) {
+    final m = _hijriMonths[mIdx];
+    return 'h_${m['year']}-${m['num']}-$day';
   }
 
-  Color _getDayBgColor(DateTime day) {
-    final d = _norm(day);
-    if (_isSameDay(d, _today)) {
-      return const Color(0xFFFFF176); // أصفر لليوم الحالي
-    }
-    if (_userQiyasExams.containsKey(d)) {
-      final type = _userQiyasExams[d]!;
-      if (type == 'قدرات') return const Color(0xFFFFCC80); // برتقالي للقدرات
-      if (type == 'تحصيلي') return const Color(0xFFCE93D8); // بنفسجي للتحصيلي
-      return const Color(0xFF81D4FA); // أزرق فاتح لـ STEP
-    }
-    if (_schoolExamDays.contains(d)) {
-      return const Color(0xFFEF9A9A); // أحمر للاختبارات
-    }
-    if (_holidays.containsKey(d)) {
-      return const Color(0xFFA5D6A7); // أخضر للإجازات
-    }
-    return Colors.white; // باقي الأيام بيضاء واضحة
+  int _approxHijriDaysFromToday(int mIdx, int day) {
+    final currentAbs = (_todayHijriMonthIndex * 29.5 + _todayHijriDay).round();
+    final targetAbs = (mIdx * 29.5 + day).round();
+    return targetAbs - currentAbs;
   }
 
-  String _getDayBadge(DateTime day) {
-    final d = _norm(day);
-    if (_isSameDay(d, _today)) return 'اليوم';
-    if (_userQiyasExams.containsKey(d)) return _userQiyasExams[d]!;
-    if (_schoolExamDays.contains(d)) return 'اختبار';
-    if (_holidays.containsKey(d)) return 'إجازة';
-    return '';
+  void _selectMonthTab(int idx) {
+    if (_calendarMode == 'gregorian') {
+      setState(() => _gregMonthIndex = idx);
+      _gregPageController.animateToPage(
+        idx,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
+    } else {
+      setState(() => _hijriMonthIndex = idx);
+      _hijriPageController.animateToPage(
+        idx,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
-  void _openExamPickerForDay(DateTime day) {
-    final d = _norm(day);
+  void _openExamPicker({
+    required String key,
+    required String titleLabel,
+    required int diffDays,
+  }) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
-        final current = _userQiyasExams[d];
+        final existing = _qiyasPlans[key]?['type'] as String?;
         return Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -721,12 +750,12 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'تحديد اختبار قياس ليوم ${d.day} ${_arabicMonths[d.month - 1]} ${d.year}',
+                'تحديد اختبار قياس — $titleLabel',
                 style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               const Text(
-                'اختر نوع الاختبار ليظهر بلونه على التقويم وتُحسب لك الأيام المتبقية وخطة التأسيس والمراجعة:',
+                'اختر نوع الاختبار ليُلوّن اليوم وتُحسب لك الأيام المتبقية وخطة التأسيس والتدريب والمراجعة:',
                 style: TextStyle(color: Colors.black54, fontSize: 13),
               ),
               const SizedBox(height: 16),
@@ -734,27 +763,28 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                 spacing: 10,
                 runSpacing: 10,
                 children: ['قدرات', 'تحصيلي', 'STEP'].map((examType) {
-                  final isSelected = current == examType;
                   return ChoiceChip(
                     label: Text(examType),
-                    selected: isSelected,
+                    selected: existing == examType,
                     onSelected: (_) {
                       setState(() {
-                        _userQiyasExams[d] = examType;
-                        _selectedDay = d;
+                        _selectedKey = key;
+                        _qiyasPlans[key] = {
+                          'type': examType,
+                          'label': titleLabel,
+                          'diffDays': diffDays,
+                        };
                       });
                       Navigator.pop(ctx);
                     },
                   );
                 }).toList(),
               ),
-              if (current != null) ...[
+              if (existing != null) ...[
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () {
-                    setState(() {
-                      _userQiyasExams.remove(d);
-                    });
+                    setState(() => _qiyasPlans.remove(key));
                     Navigator.pop(ctx);
                   },
                   icon: const Icon(Icons.delete_outline, color: Colors.red),
@@ -771,14 +801,12 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     );
   }
 
-  Widget _buildPlanCardForSelectedDay(DateTime day) {
-    final d = _norm(day);
-    final examType = _userQiyasExams[d];
-    final holidayName = _holidays[d];
-    final isSchoolExam = _schoolExamDays.contains(d);
-    final diffDays = d.difference(_norm(_today)).inDays;
-
-    if (examType != null) {
+  Widget _buildBottomSummaryCard() {
+    if (_qiyasPlans.containsKey(_selectedKey)) {
+      final info = _qiyasPlans[_selectedKey]!;
+      final examType = info['type'] as String;
+      final label = info['label'] as String;
+      final diffDays = info['diffDays'] as int;
       final remaining = diffDays > 0 ? diffDays : 0;
       final foundationDays = (remaining * 0.50).round();
       final trainingDays = (remaining * 0.30).round();
@@ -792,11 +820,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'خطة اختبار $examType (${d.day} ${_arabicMonths[d.month - 1]} ${d.year})',
-                style: const TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                'خطة اختبار $examType ($label)',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               Text(
@@ -821,68 +846,291 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
       );
     }
 
-    if (holidayName != null) {
-      return Card(
-        color: const Color(0xFFE8F5E9),
-        child: ListTile(
-          leading: const Icon(Icons.celebration, color: Colors.green),
-          title: Text(
-            holidayName,
-            style: const TextStyle(fontWeight: FontWeight.bold),
+    if (_selectedKey.startsWith('g_')) {
+      final parts = _selectedKey.substring(2).split('-');
+      final d = DateTime(
+        int.parse(parts[0]),
+        int.parse(parts[1]),
+        int.parse(parts[2]),
+      );
+      final label = '${d.day} ${_arabicGregMonths[d.month - 1]} ${d.year} م';
+      final diff = d.difference(_norm(_today)).inDays;
+      final holiday = _holidays[_norm(d)];
+      final isExam = _schoolExamDays.contains(_norm(d));
+
+      if (holiday != null) {
+        return Card(
+          color: const Color(0xFFE8F5E9),
+          child: ListTile(
+            leading: const Icon(Icons.celebration, color: Colors.green),
+            title: Text(holiday, style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('$label • إجازة معتمدة'),
           ),
+        );
+      }
+
+      if (isExam) {
+        return Card(
+          color: const Color(0xFFFFEBEE),
+          child: ListTile(
+            leading: const Icon(Icons.assignment_late, color: Colors.red),
+            title: const Text('يوم اختبار دراسي', style: const TextStyle(fontWeight: FontWeight.bold)),
+            subtitle: Text('$label • استعد جيداً وراجع ملخصاتك'),
+          ),
+        );
+      }
+
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.event_available, color: Color(0xFF3F51B5)),
+          title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
           subtitle: Text(
-            '${d.day} ${_arabicMonths[d.month - 1]} ${d.year} • إجازة معتمدة',
+            diff == 0
+                ? 'اليوم الحالي'
+                : (diff > 0 ? 'بعد $diff يوم من اليوم' : 'قبل ${diff.abs()} يوم'),
+          ),
+          trailing: TextButton(
+            onPressed: () => _openExamPicker(
+              key: _selectedKey,
+              titleLabel: label,
+              diffDays: diff,
+            ),
+            child: const Text('تحديد اختبار'),
+          ),
+        ),
+      );
+    } else {
+      final parts = _selectedKey.substring(2).split('-');
+      final hYear = int.parse(parts[0]);
+      final hNum = int.parse(parts[1]);
+      final hDay = int.parse(parts[2]);
+      final hName = _hijriMonths[hNum - 1]['name'] as String;
+      final label = '$hDay $hName $hYear هـ';
+      final diff = _approxHijriDaysFromToday(hNum - 1, hDay);
+
+      return Card(
+        child: ListTile(
+          leading: const Icon(Icons.event_available, color: Color(0xFF3F51B5)),
+          title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          subtitle: Text(
+            diff == 0
+                ? 'اليوم الحالي (تقريبي)'
+                : (diff > 0
+                    ? 'بعد حوالي $diff يوم من اليوم'
+                    : 'قبل حوالي ${diff.abs()} يوم'),
+          ),
+          trailing: TextButton(
+            onPressed: () => _openExamPicker(
+              key: _selectedKey,
+              titleLabel: label,
+              diffDays: diff,
+            ),
+            child: const Text('تحديد اختبار'),
           ),
         ),
       );
     }
+  }
 
-    if (isSchoolExam) {
-      return Card(
-        color: const Color(0xFFFFEBEE),
-        child: ListTile(
-          leading: const Icon(Icons.assignment_late, color: Colors.red),
-          title: const Text(
-            'يوم اختبار دراسي',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          subtitle: Text(
-            '${d.day} ${_arabicMonths[d.month - 1]} ${d.year} • استعد جيداً وراجع ملخصاتك',
-          ),
-        ),
-      );
-    }
+  Widget _buildGregMonthGrid(DateTime monthDate) {
+    final totalDays = DateTime(monthDate.year, monthDate.month + 1, 0).day;
+    final firstWeekday = DateTime(monthDate.year, monthDate.month, 1).weekday;
+    final emptyCells = firstWeekday % 7;
 
-    return Card(
-      child: ListTile(
-        leading: const Icon(Icons.event_available, color: Color(0xFF3F51B5)),
-        title: Text(
-          '${d.day} ${_arabicMonths[d.month - 1]} ${d.year}',
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text(
-          diffDays == 0
-              ? 'اليوم الحالي'
-              : (diffDays > 0
-                  ? 'بعد $diffDays يوم من اليوم'
-                  : 'قبل ${diffDays.abs()} يوم'),
-        ),
-        trailing: TextButton(
-          onPressed: () => _openExamPickerForDay(d),
-          child: const Text('تحديد اختبار'),
-        ),
+    return GridView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 7,
+        crossAxisSpacing: 5,
+        mainAxisSpacing: 5,
+        childAspectRatio: 0.92,
       ),
+      itemCount: emptyCells + totalDays,
+      itemBuilder: (context, index) {
+        if (index < emptyCells) return const SizedBox.shrink();
+        final dayNum = index - emptyCells + 1;
+        final date = DateTime(monthDate.year, monthDate.month, dayNum);
+        final key = _gregKey(date);
+        final isSaturday = date.weekday == DateTime.saturday;
+
+        Color bgColor = Colors.white;
+        String badge = '';
+
+        if (_isSameDay(date, _today)) {
+          bgColor = const Color(0xFFFFF176);
+          badge = 'اليوم';
+        } else if (_qiyasPlans.containsKey(key)) {
+          final type = _qiyasPlans[key]!['type'] as String;
+          badge = type;
+          if (type == 'قدرات') bgColor = const Color(0xFFFFCC80);
+          if (type == 'تحصيلي') bgColor = const Color(0xFFCE93D8);
+          if (type == 'STEP') bgColor = const Color(0xFF81D4FA);
+        } else if (_schoolExamDays.contains(_norm(date))) {
+          bgColor = const Color(0xFFEF9A9A);
+          badge = 'اختبار';
+        } else if (_holidays.containsKey(_norm(date))) {
+          bgColor = const Color(0xFFA5D6A7);
+          badge = 'إجازة';
+        }
+
+        final isSelected = _selectedKey == key;
+        final label = '${date.day} ${_arabicGregMonths[date.month - 1]} ${date.year} م';
+        final diffDays = _norm(date).difference(_norm(_today)).inDays;
+
+        return InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            setState(() => _selectedKey = key);
+            _openExamPicker(key: key, titleLabel: label, diffDays: diffDays);
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isSelected ? const Color(0xFF3F51B5) : Colors.black12,
+                width: isSelected ? 2 : 1,
+              ),
+            ),
+            padding: const EdgeInsets.all(3),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '$dayNum',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: isSaturday ? Colors.black54 : Colors.black87,
+                  ),
+                ),
+                if (badge.isNotEmpty)
+                  Text(
+                    badge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black87,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHijriMonthGrid(int mIdx) {
+    final m = _hijriMonths[mIdx];
+    final totalDays = m['days'] as int;
+    final emptyCells = m['startWeekday'] as int;
+    final hName = m['name'] as String;
+    final hYear = m['year'] as int;
+
+    return GridView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 7,
+        crossAxisSpacing: 5,
+        mainAxisSpacing: 5,
+        childAspectRatio: 0.92,
+      ),
+      itemCount: emptyCells + totalDays,
+      itemBuilder: (context, index) {
+        if (index < emptyCells) return const SizedBox.shrink();
+        final dayNum = index - emptyCells + 1;
+        final key = _hijriKey(mIdx, dayNum);
+        final colIndex = index % 7;
+        final isSaturday = colIndex == 6;
+
+        Color bgColor = Colors.white;
+        String badge = '';
+
+        final isTodayHijri =
+            mIdx == _todayHijriMonthIndex && dayNum == _todayHijriDay;
+
+        if (isTodayHijri) {
+          bgColor = const Color(0xFFFFF176);
+          badge = 'اليوم';
+        } else if (_qiyasPlans.containsKey(key)) {
+          final type = _qiyasPlans[key]!['type'] as String;
+          badge = type;
+          if (type == 'قدرات') bgColor = const Color(0xFFFFCC80);
+          if (type == 'تحصيلي') bgColor = const Color(0xFFCE93D8);
+          if (type == 'STEP') bgColor = const Color(0xFF81D4FA);
+        } else if (mIdx == 8 && dayNum == 15) {
+          bgColor = const Color(0xFFA5D6A7);
+          badge = 'إجازة';
+        } else if (mIdx == 9 && dayNum == 1) {
+          bgColor = const Color(0xFFA5D6A7);
+          badge = 'عيد الفطر';
+        } else if (mIdx == 11 && dayNum == 10) {
+          bgColor = const Color(0xFFA5D6A7);
+          badge = 'عيد الأضحى';
+        }
+
+        final isSelected = _selectedKey == key;
+        final label = '$dayNum $hName $hYear هـ';
+        final diffDays = _approxHijriDaysFromToday(mIdx, dayNum);
+
+        return InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () {
+            setState(() => _selectedKey = key);
+            _openExamPicker(key: key, titleLabel: label, diffDays: diffDays);
+          },
+          child: Container(
+            decoration: BoxDecoration(
+              color: bgColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isSelected ? const Color(0xFF3F51B5) : Colors.black12,
+                width: isSelected ? 2 : 1,
+              ),
+            ),
+            padding: const EdgeInsets.all(3),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  '$dayNum',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                    color: isSaturday ? Colors.black54 : Colors.black87,
+                  ),
+                ),
+                if (badge.isNotEmpty)
+                  Text(
+                    badge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black87,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final currentMonth = _months[_selectedMonthIndex];
-    final totalDays = _daysInMonth(currentMonth);
-    final emptyCells = _leadingEmptyCells(currentMonth);
+    final isHijri = _calendarMode == 'hijri';
+    final activeMonthIdx = isHijri ? _hijriMonthIndex : _gregMonthIndex;
     final weekDays = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 
-    final activeDay = _selectedDay ?? _today;
+    final headerTitle = isHijri
+        ? '${_hijriMonths[_hijriMonthIndex]['name']} ${_hijriMonths[_hijriMonthIndex]['year']} هـ'
+        : '${_arabicGregMonths[_gregMonths[_gregMonthIndex].month - 1]} ${_gregMonths[_gregMonthIndex].year} م';
 
     return Scaffold(
       appBar: AppBar(
@@ -893,31 +1141,45 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
       body: ListView(
         padding: const EdgeInsets.all(14),
         children: [
-          // شريط اختيار الأشهر الـ 12
+          Row(
+            children: [
+              Expanded(
+                child: ChoiceChip(
+                  label: const Center(child: Text('التقويم الهجري (12 شهر)')),
+                  selected: isHijri,
+                  onSelected: (_) => setState(() => _calendarMode = 'hijri'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ChoiceChip(
+                  label: const Center(child: Text('التقويم الميلادي (12 شهر)')),
+                  selected: !isHijri,
+                  onSelected: (_) => setState(() => _calendarMode = 'gregorian'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
           SizedBox(
-            height: 42,
+            height: 40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: _months.length,
+              itemCount: 12,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, idx) {
-                final m = _months[idx];
-                final selected = idx == _selectedMonthIndex;
+                final chipLabel = isHijri
+                    ? '${_hijriMonths[idx]['num']}. ${_hijriMonths[idx]['name']}'
+                    : '${_arabicGregMonths[_gregMonths[idx].month - 1]} ${_gregMonths[idx].year}';
                 return ChoiceChip(
-                  label: Text('${_arabicMonths[m.month - 1]} ${m.year}'),
-                  selected: selected,
-                  onSelected: (_) {
-                    setState(() {
-                      _selectedMonthIndex = idx;
-                    });
-                  },
+                  label: Text(chipLabel),
+                  selected: idx == activeMonthIdx,
+                  onSelected: (_) => _selectMonthTab(idx),
                 );
               },
             ),
           ),
-          const SizedBox(height: 12),
-
-          // دليل الألوان
+          const SizedBox(height: 10),
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -931,36 +1193,32 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
               _LegendChip(color: Color(0xFF81D4FA), label: 'STEP'),
             ],
           ),
-          const SizedBox(height: 14),
-
-          // عنوان الشهر وأزرار التنقل بين الأشهر
+          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               IconButton(
-                onPressed: _selectedMonthIndex > 0
-                    ? () => setState(() => _selectedMonthIndex--)
+                onPressed: activeMonthIdx > 0
+                    ? () => _selectMonthTab(activeMonthIdx - 1)
                     : null,
                 icon: const Icon(Icons.chevron_right),
               ),
               Text(
-                _monthTitle(currentMonth),
+                headerTitle,
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               IconButton(
-                onPressed: _selectedMonthIndex < _months.length - 1
-                    ? () => setState(() => _selectedMonthIndex++)
+                onPressed: activeMonthIdx < 11
+                    ? () => _selectMonthTab(activeMonthIdx + 1)
                     : null,
                 icon: const Icon(Icons.chevron_left),
               ),
             ],
           ),
-          const SizedBox(height: 6),
-
-          // رؤوس أيام الأسبوع (الأحد إلى السبت)
+          const SizedBox(height: 4),
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -984,78 +1242,32 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
             },
           ),
           const SizedBox(height: 4),
-
-          // شبكة أيام الشهر الكاملة
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              crossAxisSpacing: 5,
-              mainAxisSpacing: 5,
-              childAspectRatio: 0.92,
-            ),
-            itemCount: emptyCells + totalDays,
-            itemBuilder: (context, index) {
-              if (index < emptyCells) {
-                return const SizedBox.shrink();
-              }
-              final dayNum = index - emptyCells + 1;
-              final date = DateTime(currentMonth.year, currentMonth.month, dayNum);
-              final isSaturday = date.weekday == DateTime.saturday;
-              final bgColor = _getDayBgColor(date);
-              final badge = _getDayBadge(date);
-              final isPicked =
-                  _selectedDay != null && _isSameDay(_selectedDay!, date);
-
-              return InkWell(
-                borderRadius: BorderRadius.circular(10),
-                onTap: () {
-                  setState(() => _selectedDay = date);
-                  _openExamPickerForDay(date);
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: bgColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isPicked ? const Color(0xFF3F51B5) : Colors.black12,
-                      width: isPicked ? 2 : 1,
-                    ),
+          SizedBox(
+            height: 315,
+            child: isHijri
+                ? PageView.builder(
+                    controller: _hijriPageController,
+                    itemCount: _hijriMonths.length,
+                    onPageChanged: (idx) => setState(() => _hijriMonthIndex = idx),
+                    itemBuilder: (_, idx) => _buildHijriMonthGrid(idx),
+                  )
+                : PageView.builder(
+                    controller: _gregPageController,
+                    itemCount: _gregMonths.length,
+                    onPageChanged: (idx) => setState(() => _gregMonthIndex = idx),
+                    itemBuilder: (_, idx) => _buildGregMonthGrid(_gregMonths[idx]),
                   ),
-                  padding: const EdgeInsets.all(3),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '$dayNum',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: isSaturday ? Colors.black54 : Colors.black87,
-                        ),
-                      ),
-                      if (badge.isNotEmpty)
-                        Text(
-                          badge,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black87,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              );
-            },
           ),
-          const SizedBox(height: 16),
-
-          // بطاقة التفاصيل وحساب الأيام المتبقية وخطة التأسيس/التدريب/المراجعة
-          _buildPlanCardForSelectedDay(activeDay),
+          const SizedBox(height: 12),
+          const Center(
+            child: Text(
+              'اسحب التقويم يميناً أو يساراً للتنقل السريع بين الأشهر، أو اضغط على أي يوم لتحديد اختبار',
+              style: TextStyle(fontSize: 11, color: Colors.black54),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _buildBottomSummaryCard(),
         ],
       ),
     );
