@@ -606,8 +606,107 @@ class AcademicCalendarTab extends StatefulWidget {
 class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
   String _calendarMode = 'hijri';
 
-  // 12 شهراً ميلادياً (أغسطس 2026 إلى يوليو 2027)
+  final _hijriMonths = [
+    {
+      'num': 1,
+      'name': 'صفر',
+      'year': 1448,
+      'days': 29,
+      'startWeekday': 6,
+      'startGreg': DateTime(2026, 7, 15),
+    },
+    {
+      'num': 2,
+      'name': 'ربيع الأول',
+      'year': 1448,
+      'days': 30,
+      'startWeekday': 5,
+      'startGreg': DateTime(2026, 8, 14),
+    },
+    {
+      'num': 3,
+      'name': 'ربيع الآخر',
+      'year': 1448,
+      'days': 29,
+      'startWeekday': 0,
+      'startGreg': DateTime(2026, 9, 13),
+    },
+    {
+      'num': 4,
+      'name': 'جمادى الأولى',
+      'year': 1448,
+      'days': 30,
+      'startWeekday': 1,
+      'startGreg': DateTime(2026, 10, 12),
+    },
+    {
+      'num': 5,
+      'name': 'جمادى الآخرة',
+      'year': 1448,
+      'days': 30,
+      'startWeekday': 3,
+      'startGreg': DateTime(2026, 11, 11),
+    },
+    {
+      'num': 6,
+      'name': 'رجب',
+      'year': 1448,
+      'days': 30,
+      'startWeekday': 5,
+      'startGreg': DateTime(2026, 12, 11),
+    },
+    {
+      'num': 7,
+      'name': 'شعبان',
+      'year': 1448,
+      'days': 29,
+      'startWeekday': 0,
+      'startGreg': DateTime(2027, 1, 10),
+    },
+    {
+      'num': 8,
+      'name': 'رمضان',
+      'year': 1448,
+      'days': 30,
+      'startWeekday': 1,
+      'startGreg': DateTime(2027, 2, 8),
+    },
+    {
+      'num': 9,
+      'name': 'شوال',
+      'year': 1448,
+      'days': 29,
+      'startWeekday': 3,
+      'startGreg': DateTime(2027, 3, 10),
+    },
+    {
+      'num': 10,
+      'name': 'ذو القعدة',
+      'year': 1448,
+      'days': 29,
+      'startWeekday': 4,
+      'startGreg': DateTime(2027, 4, 8),
+    },
+    {
+      'num': 11,
+      'name': 'ذو الحجة',
+      'year': 1448,
+      'days': 30,
+      'startWeekday': 5,
+      'startGreg': DateTime(2027, 5, 7),
+    },
+    {
+      'num': 12,
+      'name': 'محرم',
+      'year': 1449,
+      'days': 30,
+      'startWeekday': 0,
+      'startGreg': DateTime(2027, 6, 6),
+    },
+  ];
+
   final _gregMonths = [
+    DateTime(2026, 7, 1),
     DateTime(2026, 8, 1),
     DateTime(2026, 9, 1),
     DateTime(2026, 10, 1),
@@ -620,23 +719,6 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     DateTime(2027, 5, 1),
     DateTime(2027, 6, 1),
     DateTime(2027, 7, 1),
-  ];
-
-  // الأعمدة: 0=أحد، 1=إثنين، 2=ثلاثاء، 3=أربعاء، 4=خميس، 5=جمعة، 6=سبت
-  // رجب: 1 رجب جمعة (col 5) -> 2 رجب سبت (col 6) كما في الواقع
-  final _hijriMonths = [
-    {'num': 1, 'name': 'محرم', 'year': 1448, 'days': 30, 'startWeekday': 4},
-    {'num': 2, 'name': 'صفر', 'year': 1448, 'days': 29, 'startWeekday': 3},
-    {'num': 3, 'name': 'ربيع الأول', 'year': 1448, 'days': 30, 'startWeekday': 4},
-    {'num': 4, 'name': 'ربيع الآخر', 'year': 1448, 'days': 29, 'startWeekday': 6},
-    {'num': 5, 'name': 'جمادى الأولى', 'year': 1448, 'days': 30, 'startWeekday': 0},
-    {'num': 6, 'name': 'جمادى الآخرة', 'year': 1448, 'days': 29, 'startWeekday': 2},
-    {'num': 7, 'name': 'رجب', 'year': 1448, 'days': 30, 'startWeekday': 5},
-    {'num': 8, 'name': 'شعبان', 'year': 1448, 'days': 29, 'startWeekday': 0},
-    {'num': 9, 'name': 'رمضان', 'year': 1448, 'days': 30, 'startWeekday': 1},
-    {'num': 10, 'name': 'شوال', 'year': 1448, 'days': 29, 'startWeekday': 3},
-    {'num': 11, 'name': 'ذو القعدة', 'year': 1448, 'days': 30, 'startWeekday': 4},
-    {'num': 12, 'name': 'ذو الحجة', 'year': 1448, 'days': 29, 'startWeekday': 6},
   ];
 
   final _arabicGregMonths = [
@@ -654,336 +736,618 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
     'ديسمبر',
   ];
 
-  // اليوم الحالي: السبت 12 ديسمبر 2026 الموافق 2 رجب 1448
   final DateTime _today = DateTime(2026, 12, 12);
-  final int _todayHijriMonthIndex = 6; // رجب
-  final int _todayHijriDay = 2; // 2 رجب (سبت)
 
-  int _gregMonthIndex = 4; // ديسمبر 2026
-  int _hijriMonthIndex = 6; // رجب
+  int _hijriMonthIndex = 5;
+  int _gregMonthIndex = 5;
   bool _weekReminderEnabled = true;
 
-  late final PageController _gregPageController;
   late final PageController _hijriPageController;
+  late final PageController _gregPageController;
 
-  // إجازات هجرية كاملة الأيام (باللون الأخضر)
-  final _hijriHolidayRanges = [
+  late final _academicEvents = [
     {
-      'mIdx': 3, // ربيع الآخر
-      'startDay': 11,
-      'endDay': 12,
-      'title': 'إجازة نهاية أسبوع / وطنية (11 - 12 ربيع الآخر)',
+      'date': DateTime(2026, 8, 9),
+      'hijri': '26 صفر 1448 هـ',
+      'short': 'بداية مكة والمدينة',
+      'full': 'انطلاق الدراسة في مكة المكرمة والمدينة المنورة وجدة والطائف',
+      'type': 'school',
     },
     {
-      'mIdx': 4, // جمادى الأولى
-      'startDay': 14,
-      'endDay': 14,
-      'title': 'إجازة مطولة (14 جمادى الأولى - الأحد)',
+      'date': DateTime(2026, 8, 23),
+      'hijri': '10 ربيع الأول 1448 هـ',
+      'short': 'بداية الفصل الأول',
+      'full': 'انطلاق العام الدراسي 1448 هـ في عموم المناطق (الأحد 23/8)',
+      'type': 'school',
     },
     {
-      'mIdx': 5, // جمادى الآخرة
-      'startDay': 10,
-      'endDay': 19,
-      'title': 'إجازة الخريف (10 إلى 19 جمادى الآخرة)',
+      'date': DateTime(2026, 9, 6),
+      'hijri': '24 ربيع الأول 1448 هـ',
+      'short': 'اختبار تشخيصي',
+      'full': 'اختبار تشخيصي (الأحد 24 ربيع الأول)',
+      'type': 'exam',
     },
     {
-      'mIdx': 5, // جمادى الآخرة
-      'startDay': 28,
-      'endDay': 29,
-      'title': 'إجازة نهاية جمادى الآخرة ومنتصف العام',
+      'date': DateTime(2026, 9, 7),
+      'hijri': '25 ربيع الأول 1448 هـ',
+      'short': 'اختبار تشخيصي',
+      'full': 'اختبار تشخيصي (الإثنين 25 ربيع الأول)',
+      'type': 'exam',
     },
     {
-      'mIdx': 7, // شعبان
-      'startDay': 1,
-      'endDay': 7,
-      'title': 'إجازة منتصف العام / مطولة (إلى 7 شعبان • العودة 8 شعبان)',
+      'date': DateTime(2026, 9, 8),
+      'hijri': '26 ربيع الأول 1448 هـ',
+      'short': 'اختبار تشخيصي',
+      'full': 'اختبار تشخيصي (الثلاثاء 26 ربيع الأول)',
+      'type': 'exam',
     },
     {
-      'mIdx': 8, // رمضان
-      'startDay': 12,
-      'endDay': 15,
-      'title': 'إجازة يوم التأسيس (12 - 15 رمضان)',
+      'date': DateTime(2026, 9, 23),
+      'hijri': '11 ربيع الآخر 1448 هـ',
+      'short': 'اليوم الوطني',
+      'full': 'إجازة اليوم الوطني السعودي (الأربعاء 11 ربيع الآخر)',
+      'type': 'holiday',
     },
     {
-      'mIdx': 8, // رمضان
-      'startDay': 19,
-      'endDay': 30,
-      'title': 'إجازة عيد الفطر المبارك (19 - 30 رمضان)',
+      'date': DateTime(2026, 9, 24),
+      'hijri': '12 ربيع الآخر 1448 هـ',
+      'short': 'إجازة الوطني',
+      'full': 'إجازة اليوم الوطني (الخميس 12 ربيع الآخر)',
+      'type': 'holiday',
     },
     {
-      'mIdx': 9, // شوال
-      'startDay': 1,
-      'endDay': 4,
-      'title': 'إجازة عيد الفطر (1 - 4 شوال • العودة 5 شوال)',
+      'date': DateTime(2026, 10, 25),
+      'hijri': '14 جمادى الأولى 1448 هـ',
+      'short': 'إجازة مطولة (1)',
+      'full': 'الإجازة المطولة الأولى (الأحد 14 جمادى الأولى)',
+      'type': 'holiday',
     },
     {
-      'mIdx': 10, // ذو القعدة
-      'startDay': 4,
-      'endDay': 4,
-      'title': 'إجازة مطولة (يوم الأحد في الشهر 10)',
+      'date': DateTime(2026, 11, 1),
+      'hijri': '21 جمادى الأولى 1448 هـ',
+      'short': 'شهرية (1)',
+      'full': 'الاختبارات الشهرية الأولى (الأحد 21 جمادى الأولى)',
+      'type': 'exam',
     },
     {
-      'mIdx': 11, // ذو الحجة
-      'startDay': 1,
-      'endDay': 16,
-      'title': 'إجازة عيد الأضحى (1 إلى 16 ذو الحجة • العودة الأحد 17 ذو الحجة)',
+      'date': DateTime(2026, 11, 2),
+      'hijri': '22 جمادى الأولى 1448 هـ',
+      'short': 'شهرية (1)',
+      'full': 'الاختبارات الشهرية الأولى (الإثنين 22 جمادى الأولى)',
+      'type': 'exam',
     },
     {
-      'mIdx': 0, // محرم
-      'startDay': 20,
-      'endDay': 30,
-      'title': 'إجازة نهاية العام (20 إلى 30 محرم)',
+      'date': DateTime(2026, 11, 3),
+      'hijri': '23 جمادى الأولى 1448 هـ',
+      'short': 'شهرية (1)',
+      'full': 'الاختبارات الشهرية الأولى (الثلاثاء 23 جمادى الأولى)',
+      'type': 'exam',
     },
+    {
+      'date': DateTime(2026, 11, 4),
+      'hijri': '24 جمادى الأولى 1448 هـ',
+      'short': 'شهرية (1)',
+      'full': 'الاختبارات الشهرية الأولى (الأربعاء 24 جمادى الأولى)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 11, 5),
+      'hijri': '25 جمادى الأولى 1448 هـ',
+      'short': 'شهرية (1)',
+      'full': 'الاختبارات الشهرية الأولى (الخميس 25 جمادى الأولى)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 11, 8),
+      'hijri': '28 جمادى الأولى 1448 هـ',
+      'short': 'استكمال شهرية',
+      'full': 'استكمال الاختبارات الشهرية الأولى (الأحد 28 جمادى الأولى)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 11, 9),
+      'hijri': '29 جمادى الأولى 1448 هـ',
+      'short': 'استكمال شهرية',
+      'full': 'استكمال الاختبارات الشهرية الأولى (الإثنين 29 جمادى الأولى)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 11, 10),
+      'hijri': '30 جمادى الأولى 1448 هـ',
+      'short': 'اختبار مركزي',
+      'full': 'اختبار مركزي (الثلاثاء 30 جمادى الأولى)',
+      'type': 'exam',
+    },
+    ...List.generate(
+      9,
+      (i) => {
+        'date': DateTime(2026, 11, 20 + i),
+        'hijri': '${10 + i} جمادى الآخرة 1448 هـ',
+        'short': 'إجازة الخريف',
+        'full': 'إجازة الخريف (${10 + i} جمادى الآخرة)',
+        'type': 'holiday',
+      },
+    ),
+    {
+      'date': DateTime(2026, 11, 29),
+      'hijri': '19 جمادى الآخرة 1448 هـ',
+      'short': 'إجازة مطولة (2)',
+      'full': 'الإجازة المطولة الثانية (الأحد 19 جمادى الآخرة)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2026, 11, 30),
+      'hijri': '20 جمادى الآخرة 1448 هـ',
+      'short': 'عودة الدراسة',
+      'full': 'عودة الدراسة بعد إجازة الخريف (الإثنين 20 جمادى الآخرة)',
+      'type': 'school',
+    },
+    {
+      'date': DateTime(2026, 12, 6),
+      'hijri': '26 جمادى الآخرة 1448 هـ',
+      'short': 'شهرية (2)',
+      'full': 'الاختبارات الشهرية الثانية (الأحد 26 جمادى الآخرة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 7),
+      'hijri': '27 جمادى الآخرة 1448 هـ',
+      'short': 'شهرية (2)',
+      'full': 'الاختبارات الشهرية الثانية (الإثنين 27 جمادى الآخرة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 8),
+      'hijri': '28 جمادى الآخرة 1448 هـ',
+      'short': 'شهرية (2)',
+      'full': 'الاختبارات الشهرية الثانية (الثلاثاء 28 جمادى الآخرة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 9),
+      'hijri': '29 جمادى الآخرة 1448 هـ',
+      'short': 'شهرية (2)',
+      'full': 'الاختبارات الشهرية الثانية (الأربعاء 29 جمادى الآخرة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 10),
+      'hijri': '30 جمادى الآخرة 1448 هـ',
+      'short': 'شهرية (2)',
+      'full': 'الاختبارات الشهرية الثانية (الخميس 30 جمادى الآخرة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 15),
+      'hijri': '5 رجب 1448 هـ',
+      'short': 'اختبار معياري',
+      'full': 'اختبار معياري (الثلاثاء 5 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 20),
+      'hijri': '10 رجب 1448 هـ',
+      'short': 'عملية وشفهية',
+      'full': 'الاختبارات العملية والشفهية (الأحد 10 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 21),
+      'hijri': '11 رجب 1448 هـ',
+      'short': 'عملية وشفهية',
+      'full': 'الاختبارات العملية والشفهية (الإثنين 11 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 22),
+      'hijri': '12 رجب 1448 هـ',
+      'short': 'عملية وشفهية',
+      'full': 'الاختبارات العملية والشفهية (الثلاثاء 12 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 23),
+      'hijri': '13 رجب 1448 هـ',
+      'short': 'عملية وشفهية',
+      'full': 'الاختبارات العملية والشفهية (الأربعاء 13 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 24),
+      'hijri': '14 رجب 1448 هـ',
+      'short': 'عملية وشفهية',
+      'full': 'الاختبارات العملية والشفهية (الخميس 14 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2026, 12, 29),
+      'hijri': '19 رجب 1448 هـ',
+      'short': 'اختبار معياري',
+      'full': 'اختبار معياري (الثلاثاء 19 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 1, 3),
+      'hijri': '24 رجب 1448 هـ',
+      'short': 'نهائية (ف1)',
+      'full': 'الاختبارات النهائية للفصل الدراسي الأول (الأحد 24 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 1, 4),
+      'hijri': '25 رجب 1448 هـ',
+      'short': 'نهائية (ف1)',
+      'full': 'الاختبارات النهائية للفصل الدراسي الأول (الإثنين 25 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 1, 5),
+      'hijri': '26 رجب 1448 هـ',
+      'short': 'نهائية (ف1)',
+      'full': 'الاختبارات النهائية للفصل الدراسي الأول (الثلاثاء 26 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 1, 6),
+      'hijri': '27 رجب 1448 هـ',
+      'short': 'نهائية (ف1)',
+      'full': 'الاختبارات النهائية للفصل الدراسي الأول (الأربعاء 27 رجب)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 1, 7),
+      'hijri': '28 رجب 1448 هـ',
+      'short': 'إجازة مطولة (3)',
+      'full': 'الإجازة المطولة الثالثة (الخميس 28 رجب)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 1, 8),
+      'hijri': '29 رجب 1448 هـ',
+      'short': 'منتصف العام',
+      'full': 'إجازة منتصف العام الدراسي (الجمعة 29 رجب)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 1, 9),
+      'hijri': '30 رجب 1448 هـ',
+      'short': 'منتصف العام',
+      'full': 'إجازة منتصف العام الدراسي (السبت 30 رجب)',
+      'type': 'holiday',
+    },
+    ...List.generate(
+      7,
+      (i) => {
+        'date': DateTime(2027, 1, 10 + i),
+        'hijri': '${1 + i} شعبان 1448 هـ',
+        'short': 'منتصف العام',
+        'full': 'إجازة منتصف العام الدراسي (${1 + i} شعبان)',
+        'type': 'holiday',
+      },
+    ),
+    {
+      'date': DateTime(2027, 1, 17),
+      'hijri': '8 شعبان 1448 هـ',
+      'short': 'بداية الفصل الثاني',
+      'full': 'انطلاق الفصل الدراسي الثاني (الأحد 8 شعبان)',
+      'type': 'school',
+    },
+    {
+      'date': DateTime(2027, 1, 24),
+      'hijri': '15 شعبان 1448 هـ',
+      'short': 'اختبار تشخيصي',
+      'full': 'اختبار تشخيصي للفصل الثاني (الأحد 15 شعبان)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 1, 25),
+      'hijri': '16 شعبان 1448 هـ',
+      'short': 'اختبار تشخيصي',
+      'full': 'اختبار تشخيصي للفصل الثاني (الإثنين 16 شعبان)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 2, 14),
+      'hijri': '7 رمضان 1448 هـ',
+      'short': 'شهرية (1) - ف2',
+      'full': 'الاختبارات الشهرية الأولى للفصل الثاني (الأحد 7 رمضان)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 2, 15),
+      'hijri': '8 رمضان 1448 هـ',
+      'short': 'شهرية (1) - ف2',
+      'full': 'الاختبارات الشهرية الأولى للفصل الثاني (الإثنين 8 رمضان)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 2, 16),
+      'hijri': '9 رمضان 1448 هـ',
+      'short': 'شهرية (1) - ف2',
+      'full': 'الاختبارات الشهرية الأولى للفصل الثاني (الثلاثاء 9 رمضان)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 2, 17),
+      'hijri': '10 رمضان 1448 هـ',
+      'short': 'شهرية (1) - ف2',
+      'full': 'الاختبارات الشهرية الأولى للفصل الثاني (الأربعاء 10 رمضان)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 2, 18),
+      'hijri': '11 رمضان 1448 هـ',
+      'short': 'شهرية (1) - ف2',
+      'full': 'الاختبارات الشهرية الأولى للفصل الثاني (الخميس 11 رمضان)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 2, 19),
+      'hijri': '12 رمضان 1448 هـ',
+      'short': 'إجازة التأسيس',
+      'full': 'إجازة يوم التأسيس (الجمعة 12 رمضان)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 2, 20),
+      'hijri': '13 رمضان 1448 هـ',
+      'short': 'إجازة التأسيس',
+      'full': 'إجازة يوم التأسيس (السبت 13 رمضان)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 2, 21),
+      'hijri': '14 رمضان 1448 هـ',
+      'short': 'يوم التأسيس',
+      'full': 'يوم التأسيس السعودي (الأحد 14 رمضان)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 2, 22),
+      'hijri': '15 رمضان 1448 هـ',
+      'short': 'إجازة التأسيس',
+      'full': 'إجازة يوم التأسيس (الإثنين 15 رمضان)',
+      'type': 'holiday',
+    },
+    ...List.generate(
+      12,
+      (i) => {
+        'date': DateTime(2027, 2, 26).add(Duration(days: i)),
+        'hijri': '${19 + i} رمضان 1448 هـ',
+        'short': 'إجازة الفطر',
+        'full': 'إجازة عيد الفطر المبارك (${19 + i} رمضان)',
+        'type': 'holiday',
+      },
+    ),
+    {
+      'date': DateTime(2027, 3, 10),
+      'hijri': '1 شوال 1448 هـ',
+      'short': 'عيد الفطر',
+      'full': 'عيد الفطر المبارك (الأربعاء 1 شوال)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 3, 11),
+      'hijri': '2 شوال 1448 هـ',
+      'short': 'يوم العلم',
+      'full': 'إجازة العيد ويوم العلم السعودي (الخميس 2 شوال)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 3, 12),
+      'hijri': '3 شوال 1448 هـ',
+      'short': 'إجازة العيد',
+      'full': 'إجازة عيد الفطر المبارك (الجمعة 3 شوال)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 3, 13),
+      'hijri': '4 شوال 1448 هـ',
+      'short': 'إجازة العيد',
+      'full': 'إجازة عيد الفطر المبارك (السبت 4 شوال)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 3, 14),
+      'hijri': '5 شوال 1448 هـ',
+      'short': 'عودة الدراسة',
+      'full': 'استئناف الدراسة بعد عيد الفطر (الأحد 5 شوال)',
+      'type': 'school',
+    },
+    {
+      'date': DateTime(2027, 4, 11),
+      'hijri': '4 ذو القعدة 1448 هـ',
+      'short': 'إجازة مطولة (4)',
+      'full': 'الإجازة المطولة الرابعة (الأحد 4 ذو القعدة)',
+      'type': 'holiday',
+    },
+    {
+      'date': DateTime(2027, 4, 25),
+      'hijri': '18 ذو القعدة 1448 هـ',
+      'short': 'شهرية (2) - ف2',
+      'full': 'الاختبارات الشهرية الثانية للفصل الثاني (الأحد 18 ذو القعدة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 4, 26),
+      'hijri': '19 ذو القعدة 1448 هـ',
+      'short': 'شهرية (2) - ف2',
+      'full': 'الاختبارات الشهرية الثانية للفصل الثاني (الإثنين 19 ذو القعدة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 4, 27),
+      'hijri': '20 ذو القعدة 1448 هـ',
+      'short': 'شهرية (2) - ف2',
+      'full': 'الاختبارات الشهرية الثانية للفصل الثاني (الثلاثاء 20 ذو القعدة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 4, 28),
+      'hijri': '21 ذو القعدة 1448 هـ',
+      'short': 'شهرية (2) - ف2',
+      'full': 'الاختبارات الشهرية الثانية للفصل الثاني (الأربعاء 21 ذو القعدة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 4, 29),
+      'hijri': '22 ذو القعدة 1448 هـ',
+      'short': 'شهرية (2) - ف2',
+      'full': 'الاختبارات الشهرية الثانية للفصل الثاني (الخميس 22 ذو القعدة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 5, 2),
+      'hijri': '25 ذو القعدة 1448 هـ',
+      'short': 'استكمال شهرية',
+      'full': 'استكمال الاختبارات الشهرية الثانية (الأحد 25 ذو القعدة)',
+      'type': 'exam',
+    },
+    {
+      'date': DateTime(2027, 5, 3),
+      'hijri': '26 ذو القعدة 1448 هـ',
+      'short': 'استكمال شهرية',
+      'full': 'استكمال الاختبارات الشهرية الثانية (الإثنين 26 ذو القعدة)',
+      'type': 'exam',
+    },
+    ...List.generate(16, (i) {
+      final hDay = 1 + i;
+      String shortLabel = 'إجازة الأضحى';
+      String fullLabel = 'إجازة عيد الأضحى المبارك ($hDay ذو الحجة)';
+      if (hDay == 8) {
+        shortLabel = 'يوم التروية';
+        fullLabel = 'يوم التروية — إجازة عيد الأضحى (8 ذو الحجة)';
+      } else if (hDay == 9) {
+        shortLabel = 'يوم عرفة';
+        fullLabel = 'يوم عرفة — إجازة عيد الأضحى (9 ذو الحجة)';
+      } else if (hDay == 10) {
+        shortLabel = 'عيد الأضحى';
+        fullLabel = 'عيد الأضحى المبارك (الأحد 10 ذو الحجة)';
+      } else if (hDay >= 11 && hDay <= 13) {
+        shortLabel = 'أيام التشريق';
+        fullLabel = 'أيام التشريق — إجازة عيد الأضحى ($hDay ذو الحجة)';
+      } else if (hDay >= 14 && hDay <= 16) {
+        shortLabel = 'إجازة العيد';
+        fullLabel = 'إجازة عيد الأضحى المبارك ($hDay ذو الحجة)';
+      }
+      return {
+        'date': DateTime(2027, 5, 7).add(Duration(days: i)),
+        'hijri': '$hDay ذو الحجة 1448 هـ',
+        'short': shortLabel,
+        'full': fullLabel,
+        'type': 'holiday',
+      };
+    }),
+    {
+      'date': DateTime(2027, 5, 23),
+      'hijri': '17 ذو الحجة 1448 هـ',
+      'short': 'عودة الدراسة',
+      'full': 'العودة للدراسة بعد إجازة عيد الأضحى (الأحد 17 ذو الحجة)',
+      'type': 'school',
+    },
+    ...List.generate(
+      5,
+      (i) => {
+        'date': DateTime(2027, 6, 13 + i),
+        'hijri': '${8 + i} محرم 1449 هـ',
+        'short': 'عملية (ف2)',
+        'full': 'الاختبارات العملية للفصل الثاني (${8 + i} محرم 1449 هـ)',
+        'type': 'exam',
+      },
+    ),
+    ...List.generate(
+      5,
+      (i) => {
+        'date': DateTime(2027, 6, 20 + i),
+        'hijri': '${15 + i} محرم 1449 هـ',
+        'short': 'نهائية (ف2)',
+        'full': 'الاختبارات النهائية للفصل الثاني (${15 + i} محرم 1449 هـ)',
+        'type': 'exam',
+      },
+    ),
+    ...List.generate(
+      11,
+      (i) => {
+        'date': DateTime(2027, 6, 25).add(Duration(days: i)),
+        'hijri': '${20 + i} محرم 1449 هـ',
+        'short': 'نهاية العام',
+        'full': 'إجازة نهاية العام الدراسي (${20 + i} محرم 1449 هـ)',
+        'type': 'holiday',
+      },
+    ),
   ];
 
-  // فترات الاختبارات الهجرية (باللون الأحمر - أيام الدراسة الأحد إلى الخميس فقط، بدون جمعة أو سبت)
-  final _hijriExamRanges = [
-    {
-      'mIdx': 4, // جمادى الأولى
-      'startDay': 21,
-      'endDay': 25,
-      'title': 'الاختبارات الشهرية الفترة الأولى (21 - 25 جمادى الأولى)',
-    },
-    {
-      'mIdx': 4, // جمادى الأولى
-      'startDay': 28,
-      'endDay': 30,
-      'title': 'استكمال شهري (28 - 30 جمادى الأولى)',
-    },
-    {
-      'mIdx': 5, // جمادى الآخرة
-      'startDay': 26,
-      'endDay': 29,
-      'title': 'الاختبارات الشهرية (26 - 30 جمادى الآخرة)',
-    },
-    {
-      'mIdx': 6, // رجب
-      'startDay': 10,
-      'endDay': 14,
-      'title': 'الاختبارات الشفهية والعملية (10 - 14 رجب • الأحد - الخميس)',
-    },
-    {
-      'mIdx': 6, // رجب
-      'startDay': 24,
-      'endDay': 27,
-      'title': 'الاختبارات النهائية للترم الأول (24 - 27 رجب)',
-    },
-    {
-      'mIdx': 8, // رمضان
-      'startDay': 7,
-      'endDay': 11,
-      'title': 'الاختبارات الشهرية الأولى للترم الثاني (رمضان • الأحد - الخميس)',
-    },
-    {
-      'mIdx': 10, // ذو القعدة
-      'startDay': 18,
-      'endDay': 26,
-      'title': 'الاختبارات الشهرية الثانية واستكمال شهري (18 - 26 ذو القعدة)',
-    },
-    {
-      'mIdx': 0, // محرم
-      'startDay': 8,
-      'endDay': 12,
-      'title': 'الاختبارات العملية الثانية (8 - 12 محرم)',
-    },
-    {
-      'mIdx': 0, // محرم
-      'startDay': 15,
-      'endDay': 19,
-      'title': 'الاختبارات النهائية الفترة الثانية (15 - 19 محرم)',
-    },
-  ];
-
-  // إجازات ميلادية متوافقة باللون الأخضر
-  final _gregHolidayRanges = [
-    {
-      'start': DateTime(2026, 11, 18),
-      'end': DateTime(2026, 11, 29),
-      'title': 'إجازة الخريف ومنتصف العام',
-    },
-    {
-      'start': DateTime(2027, 1, 7),
-      'end': DateTime(2027, 1, 14),
-      'title': 'إجازة منتصف العام ومطولة (حتى 7 شعبان)',
-    },
-    {
-      'start': DateTime(2027, 2, 19),
-      'end': DateTime(2027, 2, 22),
-      'title': 'إجازة يوم التأسيس (12 - 15 رمضان)',
-    },
-    {
-      'start': DateTime(2027, 2, 26),
-      'end': DateTime(2027, 3, 12),
-      'title': 'إجازة عيد الفطر المبارك وشوال',
-    },
-    {
-      'start': DateTime(2027, 5, 8),
-      'end': DateTime(2027, 5, 23),
-      'title': 'إجازة عيد الأضحى (1 إلى 16 ذو الحجة)',
-    },
-    {
-      'start': DateTime(2027, 6, 14),
-      'end': DateTime(2027, 6, 24),
-      'title': 'إجازة نهاية العام (20 إلى 30 محرم)',
-    },
-  ];
-
-  // اختبارات ميلادية (باللون الأحمر - الأحد إلى الخميس فقط، بدون جمعة أو سبت)
-  final _gregExamRanges = [
-    {
-      'start': DateTime(2026, 11, 1),
-      'end': DateTime(2026, 11, 5),
-      'title': 'الاختبارات الشهرية الفترة الأولى (1 - 5 نوفمبر)',
-    },
-    {
-      'start': DateTime(2026, 12, 20),
-      'end': DateTime(2026, 12, 24),
-      'title': 'الاختبارات الشفهية والعملية (الأحد - الخميس)',
-    },
-    {
-      'start': DateTime(2027, 1, 3),
-      'end': DateTime(2027, 1, 6),
-      'title': 'الاختبارات النهائية للترم الأول (3 - 6 يناير)',
-    },
-    {
-      'start': DateTime(2027, 2, 14),
-      'end': DateTime(2027, 2, 18),
-      'title': 'الاختبارات الشهرية الأولى للترم الثاني (رمضان)',
-    },
-    {
-      'start': DateTime(2027, 4, 25),
-      'end': DateTime(2027, 5, 3),
-      'title': 'الاختبارات الشهرية الثانية واستكمال شهري (18 - 26 ذو القعدة)',
-    },
-    {
-      'start': DateTime(2027, 6, 2),
-      'end': DateTime(2027, 6, 11),
-      'title': 'العملية الثانية والنهائية الفترة الثانية (محرم)',
-    },
-  ];
+  late final _eventByDateKey = {
+    for (final ev in _academicEvents) _dateKey(ev['date'] as DateTime): ev,
+  };
 
   final _qiyasPlans = <String, Map<String, dynamic>>{};
-  String _selectedKey = 'h_1448-7-2';
+  String _selectedDateKey = '2026-12-12';
 
   @override
   void initState() {
     super.initState();
-    _gregPageController = PageController(initialPage: _gregMonthIndex);
     _hijriPageController = PageController(initialPage: _hijriMonthIndex);
+    _gregPageController = PageController(initialPage: _gregMonthIndex);
   }
 
   @override
   void dispose() {
-    _gregPageController.dispose();
     _hijriPageController.dispose();
+    _gregPageController.dispose();
     super.dispose();
   }
 
   DateTime _norm(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  String _dateKey(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  bool _isSchoolDayGreg(DateTime d) =>
-      d.weekday != DateTime.friday && d.weekday != DateTime.saturday;
+  DateTime _gregFromHijri(int mIdx, int day) {
+    final start = _hijriMonths[mIdx]['startGreg'] as DateTime;
+    return DateTime(start.year, start.month, start.day).add(Duration(days: day - 1));
+  }
 
-  bool _isSchoolDayHijriCol(int colIndex) => colIndex != 5 && colIndex != 6;
-
-  String? _gregHolidayTitle(DateTime d) {
+  String _hijriLabelForGreg(DateTime d) {
     final nd = _norm(d);
-    for (final r in _gregHolidayRanges) {
-      final s = _norm(r['start'] as DateTime);
-      final e = _norm(r['end'] as DateTime);
-      if (!nd.isBefore(s) && !nd.isAfter(e)) {
-        return r['title'] as String;
+    final ev = _eventByDateKey[_dateKey(nd)];
+    if (ev != null && ev['hijri'] != null) {
+      return ev['hijri'] as String;
+    }
+    for (int i = _hijriMonths.length - 1; i >= 0; i--) {
+      final start = _norm(_hijriMonths[i]['startGreg'] as DateTime);
+      final days = _hijriMonths[i]['days'] as int;
+      final diff = nd.difference(start).inDays;
+      if (diff >= 0 && diff < days) {
+        return '${diff + 1} ${_hijriMonths[i]['name']} ${_hijriMonths[i]['year']} هـ';
       }
     }
-    return null;
-  }
-
-  String? _gregExamTitle(DateTime d) {
-    if (!_isSchoolDayGreg(d)) return null;
-    final nd = _norm(d);
-    for (final r in _gregExamRanges) {
-      final s = _norm(r['start'] as DateTime);
-      final e = _norm(r['end'] as DateTime);
-      if (!nd.isBefore(s) && !nd.isAfter(e)) {
-        return r['title'] as String;
-      }
-    }
-    return null;
-  }
-
-  String? _hijriHolidayTitle(int mIdx, int day) {
-    for (final r in _hijriHolidayRanges) {
-      if (r['mIdx'] == mIdx &&
-          day >= (r['startDay'] as int) &&
-          day <= (r['endDay'] as int)) {
-        return r['title'] as String;
-      }
-    }
-    return null;
-  }
-
-  String? _hijriExamTitle(int mIdx, int day, int colIndex) {
-    if (!_isSchoolDayHijriCol(colIndex)) return null;
-    for (final r in _hijriExamRanges) {
-      if (r['mIdx'] == mIdx &&
-          day >= (r['startDay'] as int) &&
-          day <= (r['endDay'] as int)) {
-        return r['title'] as String;
-      }
-    }
-    return null;
-  }
-
-  String _gregKey(DateTime d) =>
-      'g_${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
-
-  String _hijriKey(int mIdx, int day) {
-    final m = _hijriMonths[mIdx];
-    return 'h_${m['year']}-${m['num']}-$day';
-  }
-
-  int _approxHijriDaysFromToday(int mIdx, int day) {
-    final currentAbs = (_todayHijriMonthIndex * 29.5 + _todayHijriDay).round();
-    final targetAbs = (mIdx * 29.5 + day).round();
-    return targetAbs - currentAbs;
+    return '';
   }
 
   void _selectMonthTab(int idx) {
-    if (_calendarMode == 'gregorian') {
-      setState(() => _gregMonthIndex = idx);
-      _gregPageController.animateToPage(
-        idx,
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
-      );
-    } else {
+    if (_calendarMode == 'hijri') {
       setState(() => _hijriMonthIndex = idx);
       _hijriPageController.animateToPage(
         idx,
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic,
       );
+    } else {
+      setState(() => _gregMonthIndex = idx);
+      _gregPageController.animateToPage(
+        idx,
+        duration: const Duration(milliseconds: 240),
+        curve: Curves.easeOutCubic,
+      );
     }
   }
 
-  String _buildCalendarReminderText({
-    required String examType,
-    required String titleLabel,
-    required int diffDays,
-  }) {
-    final reminderNote = diffDays > 7
-        ? 'تذكير قبل الاختبار بأسبوع (قبل $titleLabel بـ 7 أيام)'
-        : (diffDays > 0
-            ? 'تنبيه عاجل: باقي $diffDays يوم على الاختبار ($titleLabel)'
-            : 'موعد الاختبار: $titleLabel');
-    return 'اختبار $examType — $titleLabel | $reminderNote';
-  }
-
   void _openExamPicker({
-    required String key,
+    required String dateKey,
     required String titleLabel,
     required int diffDays,
   }) {
@@ -993,7 +1357,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (ctx) {
-        final existing = _qiyasPlans[key]?['type'] as String?;
+        final existing = _qiyasPlans[dateKey]?['type'] as String?;
         return Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -1006,7 +1370,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'اختر نوع الاختبار ليُلوّن اليوم وتُحسب لك الأيام المتبقية وخطة التأسيس والتدريب والمراجعة مع تنبيه قبل أسبوع:',
+                'اختر نوع الاختبار لتُحسب الأيام المتبقية وخطة المذاكرة مع تنبيه قبل أسبوع:',
                 style: TextStyle(color: Colors.black54, fontSize: 13),
               ),
               const SizedBox(height: 16),
@@ -1019,8 +1383,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                     selected: existing == examType,
                     onSelected: (_) {
                       setState(() {
-                        _selectedKey = key;
-                        _qiyasPlans[key] = {
+                        _selectedDateKey = dateKey;
+                        _qiyasPlans[dateKey] = {
                           'type': examType,
                           'label': titleLabel,
                           'diffDays': diffDays,
@@ -1044,23 +1408,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () {
-                    final summary = _buildCalendarReminderText(
-                      examType: existing,
-                      titleLabel: titleLabel,
-                      diffDays: diffDays,
-                    );
-                    Navigator.pop(ctx);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('تم تجهيز التذكير: $summary')),
-                    );
-                  },
-                  icon: const Icon(Icons.notifications_active, color: Color(0xFF3F51B5)),
-                  label: const Text('تفعيل تذكير المنبه والتقويم قبل أسبوع'),
-                ),
-                const SizedBox(height: 6),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    setState(() => _qiyasPlans.remove(key));
+                    setState(() => _qiyasPlans.remove(dateKey));
                     Navigator.pop(ctx);
                   },
                   icon: const Icon(Icons.delete_outline, color: Colors.red),
@@ -1078,8 +1426,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
   }
 
   Widget _buildBottomSummaryCard() {
-    if (_qiyasPlans.containsKey(_selectedKey)) {
-      final info = _qiyasPlans[_selectedKey]!;
+    if (_qiyasPlans.containsKey(_selectedDateKey)) {
+      final info = _qiyasPlans[_selectedDateKey]!;
       final examType = info['type'] as String;
       final label = info['label'] as String;
       final diffDays = info['diffDays'] as int;
@@ -1124,21 +1472,18 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                   ),
                   child: Text(
                     isWithinWeek
-                        ? '🔔 تنبيه قبل أسبوع: باقي على اختبار $examType أسبوع أو أقل ($remaining يوم) — استعد للمراجعة النهائية!'
-                        : '🔔 تذكير قبل أسبوع مفعّل: سيصلك تنبيه قبل موعد اختبار $examType بـ 7 أيام.',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
+                        ? '🔔 تنبيه قبل أسبوع: باقي على اختبار $examType أسبوع أو أقل ($remaining يوم).'
+                        : '🔔 تذكير قبل أسبوع مفعّل: سيتم تذكيرك قبل موعد اختبار $examType بـ 7 أيام.',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                   ),
                 ),
               ],
               if (remaining > 0) ...[
                 const SizedBox(height: 8),
-                Text('• خطة التأسيس (50%): $foundationDays يوم'),
-                Text('• خطة التدريب وحل التجميعات (30%): $trainingDays يوم'),
+                Text('• التأسيس (50%): $foundationDays يوم'),
+                Text('• التدريب والتجميعات (30%): $trainingDays يوم'),
                 Text(
-                  '• خطة المراجعة النهائية ودفتر الأخطاء (20%): ${reviewDays < 0 ? 0 : reviewDays} يوم',
+                  '• المراجعة ودفتر الأخطاء (20%): ${reviewDays < 0 ? 0 : reviewDays} يوم',
                 ),
               ],
             ],
@@ -1147,108 +1492,67 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
       );
     }
 
-    if (_selectedKey.startsWith('g_')) {
-      final parts = _selectedKey.substring(2).split('-');
-      final d = DateTime(
-        int.parse(parts[0]),
-        int.parse(parts[1]),
-        int.parse(parts[2]),
-      );
-      final label = '${d.day} ${_arabicGregMonths[d.month - 1]} ${d.year} م';
-      final diff = d.difference(_norm(_today)).inDays;
-      final holiday = _gregHolidayTitle(d);
-      final examTitle = _gregExamTitle(d);
+    final parts = _selectedDateKey.split('-');
+    final d = DateTime(
+      int.parse(parts[0]),
+      int.parse(parts[1]),
+      int.parse(parts[2]),
+    );
+    final gregLabel = '${d.day} ${_arabicGregMonths[d.month - 1]} ${d.year} م';
+    final hijriLabel = _hijriLabelForGreg(d);
+    final label = hijriLabel.isNotEmpty ? '$hijriLabel ($gregLabel)' : gregLabel;
+    final diff = _norm(d).difference(_norm(_today)).inDays;
+    final ev = _eventByDateKey[_selectedDateKey];
 
-      if (holiday != null) {
-        return Card(
-          color: const Color(0xFFE8F5E9),
-          child: ListTile(
-            leading: const Icon(Icons.celebration, color: Colors.green),
-            title: Text(holiday, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('$label • إجازة ممتدة بالأخضر'),
-          ),
-        );
-      }
-
-      if (examTitle != null) {
-        final withinWeek = diff > 0 && diff <= 7;
-        return Card(
-          color: const Color(0xFFFFEBEE),
-          child: ListTile(
-            leading: const Icon(Icons.assignment_late, color: Colors.red),
-            title: Text(examTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text(
-              withinWeek && _weekReminderEnabled
-                  ? '$label • 🔔 تذكير: باقي أسبوع أو أقل ($diff يوم)'
-                  : '$label • يوم دراسي ضمن فترة الاختبارات بالأحمر',
-            ),
-          ),
-        );
-      }
-
+    if (ev != null) {
+      final isHoliday = ev['type'] == 'holiday';
+      final isExam = ev['type'] == 'exam';
+      final withinWeek = diff > 0 && diff <= 7;
       return Card(
+        color: isHoliday
+            ? const Color(0xFFE8F5E9)
+            : (isExam ? const Color(0xFFFFEBEE) : const Color(0xFFE3F2FD)),
         child: ListTile(
-          leading: const Icon(Icons.event_available, color: Color(0xFF3F51B5)),
-          title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          leading: Icon(
+            isHoliday
+                ? Icons.celebration
+                : (isExam ? Icons.assignment_late : Icons.school),
+            color: isHoliday
+                ? Colors.green
+                : (isExam ? Colors.red : const Color(0xFF3F51B5)),
+          ),
+          title: Text(
+            ev['full'] as String,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
           subtitle: Text(
-            diff == 0
-                ? 'اليوم الحالي'
-                : (diff > 0 ? 'بعد $diff يوم من اليوم' : 'قبل ${diff.abs()} يوم'),
-          ),
-          trailing: TextButton(
-            onPressed: () => _openExamPicker(
-              key: _selectedKey,
-              titleLabel: label,
-              diffDays: diff,
-            ),
-            child: const Text('تحديد اختبار'),
-          ),
-        ),
-      );
-    } else {
-      final parts = _selectedKey.substring(2).split('-');
-      final hYear = int.parse(parts[0]);
-      final hNum = int.parse(parts[1]);
-      final hDay = int.parse(parts[2]);
-      final mIdx = hNum - 1;
-      final hName = _hijriMonths[mIdx]['name'] as String;
-      final label = '$hDay $hName $hYear هـ';
-      final diff = _approxHijriDaysFromToday(mIdx, hDay);
-      final holiday = _hijriHolidayTitle(mIdx, hDay);
-
-      if (holiday != null) {
-        return Card(
-          color: const Color(0xFFE8F5E9),
-          child: ListTile(
-            leading: const Icon(Icons.celebration, color: Colors.green),
-            title: Text(holiday, style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text('$label • إجازة ممتدة بالأخضر'),
-          ),
-        );
-      }
-
-      return Card(
-        child: ListTile(
-          leading: const Icon(Icons.event_available, color: Color(0xFF3F51B5)),
-          title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-          subtitle: Text(
-            diff == 0
-                ? 'اليوم الحالي'
-                : (diff > 0
-                    ? 'بعد حوالي $diff يوم من اليوم'
-                    : 'قبل حوالي ${diff.abs()} يوم'),
-          ),
-          trailing: TextButton(
-            onPressed: () => _openExamPicker(
-              key: _selectedKey,
-              titleLabel: label,
-              diffDays: diff,
-            ),
-            child: const Text('تحديد اختبار'),
+            withinWeek && _weekReminderEnabled && isExam
+                ? '$label • 🔔 تذكير: باقي أسبوع أو أقل ($diff يوم)'
+                : label,
           ),
         ),
       );
     }
+
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.event_available, color: Color(0xFF3F51B5)),
+        title: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(
+          diff == 0
+              ? 'اليوم الحالي'
+              : (diff > 0 ? 'بعد $diff يوم من اليوم' : 'قبل ${diff.abs()} يوم'),
+        ),
+        trailing: TextButton(
+          onPressed: () => _openExamPicker(
+            dateKey: _selectedDateKey,
+            titleLabel: label,
+            diffDays: diff,
+          ),
+          child: const Text('تحديد اختبار'),
+        ),
+      ),
+    );
   }
 
   Widget _buildGregMonthGrid(DateTime monthDate) {
@@ -1269,15 +1573,13 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
         if (index < emptyCells) return const SizedBox.shrink();
         final dayNum = index - emptyCells + 1;
         final date = DateTime(monthDate.year, monthDate.month, dayNum);
-        final key = _gregKey(date);
+        final key = _dateKey(date);
         final isWeekend =
             date.weekday == DateTime.friday || date.weekday == DateTime.saturday;
 
         Color bgColor = Colors.white;
         String badge = '';
-
-        final holidayTitle = _gregHolidayTitle(date);
-        final examTitle = _gregExamTitle(date);
+        final ev = _eventByDateKey[key];
 
         if (_isSameDay(date, _today)) {
           bgColor = const Color(0xFFFFF176);
@@ -1288,23 +1590,24 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
           if (type == 'قدرات') bgColor = const Color(0xFFFFCC80);
           if (type == 'تحصيلي') bgColor = const Color(0xFFCE93D8);
           if (type == 'STEP') bgColor = const Color(0xFF81D4FA);
-        } else if (holidayTitle != null) {
-          bgColor = const Color(0xFFA5D6A7);
-          badge = 'إجازة';
-        } else if (examTitle != null) {
-          bgColor = const Color(0xFFEF9A9A);
-          badge = 'اختبار';
+        } else if (ev != null) {
+          badge = ev['short'] as String;
+          if (ev['type'] == 'holiday') bgColor = const Color(0xFFA5D6A7);
+          if (ev['type'] == 'exam') bgColor = const Color(0xFFEF9A9A);
+          if (ev['type'] == 'school') bgColor = const Color(0xFFBBDEFB);
         }
 
-        final isSelected = _selectedKey == key;
-        final label = '${date.day} ${_arabicGregMonths[date.month - 1]} ${date.year} م';
+        final isSelected = _selectedDateKey == key;
+        final gregLabel = '${date.day} ${_arabicGregMonths[date.month - 1]} ${date.year} م';
+        final hijriLabel = _hijriLabelForGreg(date);
+        final label = hijriLabel.isNotEmpty ? '$hijriLabel ($gregLabel)' : gregLabel;
         final diffDays = _norm(date).difference(_norm(_today)).inDays;
 
         return InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () {
-            setState(() => _selectedKey = key);
-            _openExamPicker(key: key, titleLabel: label, diffDays: diffDays);
+            setState(() => _selectedDateKey = key);
+            _openExamPicker(dateKey: key, titleLabel: label, diffDays: diffDays);
           },
           child: Container(
             decoration: BoxDecoration(
@@ -1323,7 +1626,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                   '$dayNum',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 13,
                     color: isWeekend ? Colors.black45 : Colors.black87,
                   ),
                 ),
@@ -1333,7 +1636,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 9,
+                      fontSize: 8.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.black87,
                     ),
@@ -1365,19 +1668,16 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
       itemBuilder: (context, index) {
         if (index < emptyCells) return const SizedBox.shrink();
         final dayNum = index - emptyCells + 1;
-        final key = _hijriKey(mIdx, dayNum);
+        final gregDate = _gregFromHijri(mIdx, dayNum);
+        final key = _dateKey(gregDate);
         final colIndex = index % 7;
         final isWeekend = colIndex == 5 || colIndex == 6;
 
         Color bgColor = Colors.white;
         String badge = '';
+        final ev = _eventByDateKey[key];
 
-        final isTodayHijri =
-            mIdx == _todayHijriMonthIndex && dayNum == _todayHijriDay;
-        final holidayTitle = _hijriHolidayTitle(mIdx, dayNum);
-        final examTitle = _hijriExamTitle(mIdx, dayNum, colIndex);
-
-        if (isTodayHijri) {
+        if (_isSameDay(gregDate, _today)) {
           bgColor = const Color(0xFFFFF176);
           badge = 'اليوم';
         } else if (_qiyasPlans.containsKey(key)) {
@@ -1386,23 +1686,22 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
           if (type == 'قدرات') bgColor = const Color(0xFFFFCC80);
           if (type == 'تحصيلي') bgColor = const Color(0xFFCE93D8);
           if (type == 'STEP') bgColor = const Color(0xFF81D4FA);
-        } else if (holidayTitle != null) {
-          bgColor = const Color(0xFFA5D6A7);
-          badge = 'إجازة';
-        } else if (examTitle != null) {
-          bgColor = const Color(0xFFEF9A9A);
-          badge = 'اختبار';
+        } else if (ev != null) {
+          badge = ev['short'] as String;
+          if (ev['type'] == 'holiday') bgColor = const Color(0xFFA5D6A7);
+          if (ev['type'] == 'exam') bgColor = const Color(0xFFEF9A9A);
+          if (ev['type'] == 'school') bgColor = const Color(0xFFBBDEFB);
         }
 
-        final isSelected = _selectedKey == key;
+        final isSelected = _selectedDateKey == key;
         final label = '$dayNum $hName $hYear هـ';
-        final diffDays = _approxHijriDaysFromToday(mIdx, dayNum);
+        final diffDays = _norm(gregDate).difference(_norm(_today)).inDays;
 
         return InkWell(
           borderRadius: BorderRadius.circular(10),
           onTap: () {
-            setState(() => _selectedKey = key);
-            _openExamPicker(key: key, titleLabel: label, diffDays: diffDays);
+            setState(() => _selectedDateKey = key);
+            _openExamPicker(dateKey: key, titleLabel: label, diffDays: diffDays);
           },
           child: Container(
             decoration: BoxDecoration(
@@ -1421,7 +1720,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                   '$dayNum',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 13,
                     color: isWeekend ? Colors.black45 : Colors.black87,
                   ),
                 ),
@@ -1431,7 +1730,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 9,
+                      fontSize: 8.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.black87,
                     ),
@@ -1497,7 +1796,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
             height: 40,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              itemCount: 12,
+              itemCount: isHijri ? _hijriMonths.length : _gregMonths.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (context, idx) {
                 final chipLabel = isHijri
@@ -1520,6 +1819,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
               _LegendChip(color: Colors.white, label: 'أيام الشهر'),
               _LegendChip(color: Color(0xFFEF9A9A), label: 'الاختبارات'),
               _LegendChip(color: Color(0xFFA5D6A7), label: 'الإجازات'),
+              _LegendChip(color: Color(0xFFBBDEFB), label: 'مواعيد دراسية'),
               _LegendChip(color: Color(0xFFFFCC80), label: 'قدرات'),
               _LegendChip(color: Color(0xFFCE93D8), label: 'تحصيلي'),
               _LegendChip(color: Color(0xFF81D4FA), label: 'STEP'),
@@ -1543,7 +1843,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab> {
                 ),
               ),
               IconButton(
-                onPressed: activeMonthIdx < 11
+                onPressed: activeMonthIdx <
+                        (isHijri ? _hijriMonths.length - 1 : _gregMonths.length - 1)
                     ? () => _selectMonthTab(activeMonthIdx + 1)
                     : null,
                 icon: const Icon(Icons.chevron_left),
