@@ -727,6 +727,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
   late List<_HijriMonthData> _hijriMonths;
   late List<DateTime> _gregMonths;
   late Map<String, Map<String, dynamic>> _eventByDateKey;
+  late Map<String, String> _hijriDateTextByKey;
 
   late String _selectedDateKey;
   int _hijriMonthIndex = 0;
@@ -740,96 +741,677 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
 
   static DateTime _normalizeDate(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  static DateTime _hijriToGregorian(int hYear, int hMonth, int hDay) {
-    final jd = ((11 * hYear + 3) ~/ 30) +
-        354 * hYear +
-        30 * hMonth -
-        ((hMonth - 1) ~/ 2) +
-        hDay +
-        1948440 -
-        385;
-    final l = jd + 68569;
-    final n = (4 * l) ~/ 146097;
-    final l1 = l - (146097 * n + 3) ~/ 4;
-    final i = (4000 * (l1 + 1)) ~/ 1461001;
-    final l2 = l1 - (1461 * i) ~/ 4 + 31;
-    final j = (80 * l2) ~/ 2447;
-    final day = l2 - (2447 * j) ~/ 80;
-    final l3 = j ~/ 11;
-    final month = j + 2 - (12 * l3);
-    final year = 100 * (n - 49) + i + l3;
-    return DateTime(year, month, day);
-  }
+  // مطابق للورق المطبوع للتقويم المدرسي الدمج 1448 - 1449 هـ مع إمكانية الترحيل السنوي لأي عام دراسي جديد
+  static Map<String, dynamic> _buildPrintedCalendarBundle(int startYear) {
+    final yearShift = startYear - 2026;
+    DateTime gDate(int y, int m, int d) => DateTime(y + yearShift, m, d);
 
-  static List<int> _gregorianToHijri(DateTime gDate) {
-    final d = _normalizeDate(gDate);
-    final year = d.year;
-    final month = d.month;
-    final day = d.day;
-    final jd = ((1461 * (year + 4800 + (month - 14) ~/ 12)) ~/ 4) +
-        ((367 * (month - 2 - 12 * ((month - 14) ~/ 12))) ~/ 12) -
-        ((3 * ((year + 4900 + (month - 14) ~/ 12) ~/ 100)) ~/ 4) +
-        day -
-        32075;
-    final l = jd - 1948440 + 10632;
-    final n = (l - 1) ~/ 10631;
-    final l1 = l - 10631 * n + 354;
-    final j = ((10985 - l1) ~/ 5316) * ((50 * l1) ~/ 17719) +
-        (l1 ~/ 5670) * ((43 * l1) ~/ 15238);
-    final l2 = l1 -
-        ((30 - j) ~/ 15) * ((17719 * j) ~/ 50) -
-        (j ~/ 16) * ((15238 * j) ~/ 43) +
-        29;
-    final hMonth = (24 * l2) ~/ 709;
-    final hDay = l2 - (709 * hMonth) ~/ 24;
-    final hYear = 30 * n + j - 30;
-    return [hYear, hMonth, hDay];
-  }
+    final events = <String, Map<String, dynamic>>{};
+    final hijriTextMap = <String, String>{};
+    final months = <_HijriMonthData>[];
 
-  void _rebuildCalendarForDate(DateTime refDate, {bool jumpPage = false}) {
-    final startYear = refDate.month >= 7 ? refDate.year : refDate.year - 1;
-    _cycleStartYear = startYear;
+    void setDay({
+      required int tabNum,
+      required String hMonthName,
+      required int hYear,
+      required int hDay,
+      required DateTime greg,
+      String? shortLabel,
+      String? fullLabel,
+      String? type,
+    }) {
+      final nd = _normalizeDate(greg);
+      final key = _dateKey(nd);
+      final hFull = '$hDay $hMonthName $hYear هـ';
+      hijriTextMap[key] = hFull;
+      if (shortLabel != null && fullLabel != null && type != null) {
+        events[key] = {
+          'date': nd,
+          'hijri': hFull,
+          'short': shortLabel,
+          'full': fullLabel,
+          'type': type,
+          'tabNum': tabNum,
+        };
+      }
+    }
 
-    _gregMonths = List.generate(12, (i) {
+    // 1. شهر صفر 1448 هـ (يوليو / أغسطس 2026 م) — يبدأ من 15/7 إلى 12/8 (29 يوماً)
+    {
+      final mStart = gDate(2026, 7, 15);
+      months.add(
+        _HijriMonthData(
+          num: 1,
+          name: 'صفر',
+          year: 1448 + yearShift,
+          days: 29,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 29; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        final isStartMakkah = d.year == 2026 + yearShift && d.month == 8 && d.day == 9;
+        setDay(
+          tabNum: 1,
+          hMonthName: 'صفر',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: isStartMakkah ? 'بداية مكة والمدينة' : null,
+          fullLabel: isStartMakkah
+              ? 'انطلاق الدراسة في مكة المكرمة والمدينة المنورة وجدة والطائف'
+              : null,
+          type: isStartMakkah ? 'school' : null,
+        );
+      }
+    }
+
+    // 2. شهر ربيع الأول 1448 هـ (أغسطس / سبتمبر 2026 م) — من 13/8 إلى 12/9 (31 يوماً حسب الجدول المطبوع)
+    {
+      final mStart = gDate(2026, 8, 13);
+      months.add(
+        _HijriMonthData(
+          num: 2,
+          name: 'ربيع الأول',
+          year: 1448 + yearShift,
+          days: 31,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 31; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2026 + yearShift && d.month == 8 && d.day == 23) {
+          shortLbl = 'بداية الفصل الأول';
+          fullLbl = 'انطلاق العام الدراسي في عموم المناطق';
+          type = 'school';
+        } else if (d.year == 2026 + yearShift &&
+            d.month == 9 &&
+            (d.day == 6 || d.day == 7 || d.day == 8)) {
+          shortLbl = 'اختبار تشخيصي';
+          fullLbl = 'اختبار تشخيصي (${d.day} سبتمبر)';
+          type = 'exam';
+        }
+        setDay(
+          tabNum: 2,
+          hMonthName: 'ربيع الأول',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 3. شهر ربيع الآخر 1448 هـ (سبتمبر / أكتوبر 2026 م) — من 13/9 إلى 11/10 (29 يوماً حسب الجدول المطبوع)
+    {
+      final mStart = gDate(2026, 9, 13);
+      months.add(
+        _HijriMonthData(
+          num: 3,
+          name: 'ربيع الآخر',
+          year: 1448 + yearShift,
+          days: 29,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 29; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2026 + yearShift && d.month == 9 && d.day == 23) {
+          shortLbl = 'اليوم الوطني';
+          fullLbl = 'إجازة اليوم الوطني السعودي';
+          type = 'holiday';
+        } else if (d.year == 2026 + yearShift && d.month == 9 && d.day == 24) {
+          shortLbl = 'إجازة الوطني';
+          fullLbl = 'إجازة اليوم الوطني';
+          type = 'holiday';
+        } else if (d.year == 2026 + yearShift &&
+            d.month == 9 &&
+            (d.day == 25 || d.day == 26)) {
+          shortLbl = 'إجازة نهاية أسبوع';
+          fullLbl = 'إجازة نهاية أسبوع';
+          type = 'holiday';
+        }
+        setDay(
+          tabNum: 3,
+          hMonthName: 'ربيع الآخر',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 4. شهر جمادى الأولى 1448 هـ (أكتوبر / نوفمبر 2026 م) — من 12/10 إلى 10/11 (30 يوماً)
+    {
+      final mStart = gDate(2026, 10, 12);
+      months.add(
+        _HijriMonthData(
+          num: 4,
+          name: 'جمادى الأولى',
+          year: 1448 + yearShift,
+          days: 30,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 30; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2026 + yearShift && d.month == 10 && d.day == 25) {
+          shortLbl = 'إجازة مطولة (1)';
+          fullLbl = 'الإجازة المطولة الأولى';
+          type = 'holiday';
+        } else if (d.year == 2026 + yearShift &&
+            d.month == 11 &&
+            d.day >= 1 &&
+            d.day <= 5) {
+          shortLbl = 'شهرية (1)';
+          fullLbl = 'الاختبارات الشهرية الأولى (${d.day} نوفمبر)';
+          type = 'exam';
+        } else if (d.year == 2026 + yearShift &&
+            d.month == 11 &&
+            (d.day == 8 || d.day == 9)) {
+          shortLbl = 'استكمال شهرية';
+          fullLbl = 'استكمال الاختبارات الشهرية الأولى (${d.day} نوفمبر)';
+          type = 'exam';
+        } else if (d.year == 2026 + yearShift && d.month == 11 && d.day == 10) {
+          shortLbl = 'اختبار مركزي';
+          fullLbl = 'اختبار مركزي (10 نوفمبر)';
+          type = 'exam';
+        }
+        setDay(
+          tabNum: 4,
+          hMonthName: 'جمادى الأولى',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 5. شهر جمادى الآخرة 1448 هـ (نوفمبر / ديسمبر 2026 م) — من 11/11 إلى 10/12 (30 يوماً)
+    {
+      final mStart = gDate(2026, 11, 11);
+      months.add(
+        _HijriMonthData(
+          num: 5,
+          name: 'جمادى الآخرة',
+          year: 1448 + yearShift,
+          days: 30,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 30; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2026 + yearShift &&
+            d.month == 11 &&
+            d.day >= 20 &&
+            d.day <= 28) {
+          shortLbl = 'إجازة الخريف';
+          fullLbl = 'إجازة الخريف (${d.day} نوفمبر)';
+          type = 'holiday';
+        } else if (d.year == 2026 + yearShift && d.month == 11 && d.day == 29) {
+          shortLbl = 'إجازة مطولة (2)';
+          fullLbl = 'الإجازة المطولة الثانية';
+          type = 'holiday';
+        } else if (d.year == 2026 + yearShift && d.month == 11 && d.day == 30) {
+          shortLbl = 'عودة الدراسة';
+          fullLbl = 'عودة الدراسة بعد إجازة الخريف';
+          type = 'school';
+        } else if (d.year == 2026 + yearShift &&
+            d.month == 12 &&
+            d.day >= 6 &&
+            d.day <= 10) {
+          shortLbl = 'شهرية (2)';
+          fullLbl = 'الاختبارات الشهرية الثانية (${d.day} ديسمبر)';
+          type = 'exam';
+        }
+        setDay(
+          tabNum: 5,
+          hMonthName: 'جمادى الآخرة',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 6. شهر رجب 1448 هـ (ديسمبر 2026 م / يناير 2027 م) — من 11/12 إلى 9/1 (30 يوماً)
+    {
+      final mStart = gDate(2026, 12, 11);
+      months.add(
+        _HijriMonthData(
+          num: 6,
+          name: 'رجب',
+          year: 1448 + yearShift,
+          days: 30,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 30; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2026 + yearShift && d.month == 12 && d.day == 15) {
+          shortLbl = 'اختبار معياري';
+          fullLbl = 'اختبار معياري (15 ديسمبر)';
+          type = 'exam';
+        } else if (d.year == 2026 + yearShift &&
+            d.month == 12 &&
+            d.day >= 20 &&
+            d.day <= 24) {
+          shortLbl = 'عملية وشفهية';
+          fullLbl = 'الاختبارات العملية والشفهية (${d.day} ديسمبر)';
+          type = 'exam';
+        } else if (d.year == 2026 + yearShift && d.month == 12 && d.day == 29) {
+          shortLbl = 'اختبار معياري';
+          fullLbl = 'اختبار معياري (29 ديسمبر)';
+          type = 'exam';
+        } else if (d.year == 2027 + yearShift &&
+            d.month == 1 &&
+            d.day >= 3 &&
+            d.day <= 6) {
+          shortLbl = 'نهائية (ف1)';
+          fullLbl = 'الاختبارات النهائية للفصل الدراسي الأول (${d.day} يناير)';
+          type = 'exam';
+        } else if (d.year == 2027 + yearShift && d.month == 1 && d.day == 7) {
+          shortLbl = 'إجازة مطولة (3)';
+          fullLbl = 'الإجازة المطولة الثالثة';
+          type = 'holiday';
+        } else if (d.year == 2027 + yearShift &&
+            d.month == 1 &&
+            (d.day == 8 || d.day == 9)) {
+          shortLbl = 'منتصف العام';
+          fullLbl = 'إجازة منتصف العام الدراسي (${d.day} يناير)';
+          type = 'holiday';
+        }
+        setDay(
+          tabNum: 6,
+          hMonthName: 'رجب',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 7. شهر شعبان 1448 هـ (يناير / فبراير 2027 م) — من 10/1 إلى 7/2 (29 يوماً)
+    {
+      final mStart = gDate(2027, 1, 10);
+      months.add(
+        _HijriMonthData(
+          num: 7,
+          name: 'شعبان',
+          year: 1448 + yearShift,
+          days: 29,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 29; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2027 + yearShift &&
+            d.month == 1 &&
+            d.day >= 10 &&
+            d.day <= 16) {
+          shortLbl = 'منتصف العام';
+          fullLbl = 'إجازة منتصف العام الدراسي (${d.day} يناير)';
+          type = 'holiday';
+        } else if (d.year == 2027 + yearShift && d.month == 1 && d.day == 17) {
+          shortLbl = 'بداية الفصل الثاني';
+          fullLbl = 'انطلاق الفصل الدراسي الثاني';
+          type = 'school';
+        } else if (d.year == 2027 + yearShift &&
+            d.month == 1 &&
+            (d.day == 24 || d.day == 25)) {
+          shortLbl = 'اختبار تشخيصي';
+          fullLbl = 'اختبار تشخيصي للفصل الثاني (${d.day} يناير)';
+          type = 'exam';
+        }
+        setDay(
+          tabNum: 7,
+          hMonthName: 'شعبان',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 8. شهر رمضان 1448 هـ (فبراير / مارس 2027 م) — من 8/2 إلى 9/3 (30 يوماً)
+    {
+      final mStart = gDate(2027, 2, 8);
+      months.add(
+        _HijriMonthData(
+          num: 8,
+          name: 'رمضان',
+          year: 1448 + yearShift,
+          days: 30,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 30; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2027 + yearShift &&
+            d.month == 2 &&
+            d.day >= 14 &&
+            d.day <= 18) {
+          shortLbl = 'شهرية (1) - ف2';
+          fullLbl = 'الاختبارات الشهرية الأولى للفصل الثاني (${d.day} فبراير)';
+          type = 'exam';
+        } else if (d.year == 2027 + yearShift &&
+            d.month == 2 &&
+            d.day >= 19 &&
+            d.day <= 22) {
+          shortLbl = d.day == 21 ? 'يوم التأسيس' : 'إجازة التأسيس';
+          fullLbl =
+              d.day == 21 ? 'يوم التأسيس السعودي' : 'إجازة يوم التأسيس';
+          type = 'holiday';
+        } else if ((d.year == 2027 + yearShift &&
+                d.month == 2 &&
+                d.day >= 26) ||
+            (d.year == 2027 + yearShift && d.month == 3 && d.day <= 9)) {
+          shortLbl = 'إجازة الفطر';
+          fullLbl = 'إجازة عيد الفطر المبارك';
+          type = 'holiday';
+        }
+        setDay(
+          tabNum: 8,
+          hMonthName: 'رمضان',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 9. شهر شوال 1448 هـ (مارس / أبريل 2027 م) — من 10/3 إلى 7/4 (29 يوماً)
+    {
+      final mStart = gDate(2027, 3, 10);
+      months.add(
+        _HijriMonthData(
+          num: 9,
+          name: 'شوال',
+          year: 1448 + yearShift,
+          days: 29,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 29; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2027 + yearShift && d.month == 3 && d.day == 10) {
+          shortLbl = 'عيد الفطر';
+          fullLbl = 'عيد الفطر المبارك';
+          type = 'holiday';
+        } else if (d.year == 2027 + yearShift && d.month == 3 && d.day == 11) {
+          shortLbl = 'يوم العلم';
+          fullLbl = 'إجازة العيد ويوم العلم السعودي';
+          type = 'holiday';
+        } else if (d.year == 2027 + yearShift &&
+            d.month == 3 &&
+            (d.day == 12 || d.day == 13)) {
+          shortLbl = 'إجازة العيد';
+          fullLbl = 'إجازة عيد الفطر المبارك';
+          type = 'holiday';
+        } else if (d.year == 2027 + yearShift && d.month == 3 && d.day == 14) {
+          shortLbl = 'عودة الدراسة';
+          fullLbl = 'استئناف الدراسة بعد عيد الفطر';
+          type = 'school';
+        }
+        setDay(
+          tabNum: 9,
+          hMonthName: 'شوال',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 10. شهر ذو القعدة 1448 هـ (أبريل / مايو 2027 م) — من 8/4 إلى 6/5 (29 يوماً)
+    {
+      final mStart = gDate(2027, 4, 8);
+      months.add(
+        _HijriMonthData(
+          num: 10,
+          name: 'ذو القعدة',
+          year: 1448 + yearShift,
+          days: 29,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 29; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2027 + yearShift && d.month == 4 && d.day == 11) {
+          shortLbl = 'إجازة مطولة (4)';
+          fullLbl = 'الإجازة المطولة الرابعة';
+          type = 'holiday';
+        } else if (d.year == 2027 + yearShift &&
+            d.month == 4 &&
+            d.day >= 25 &&
+            d.day <= 29) {
+          shortLbl = 'شهرية (2) - ف2';
+          fullLbl = 'الاختبارات الشهرية الثانية للفصل الثاني (${d.day} أبريل)';
+          type = 'exam';
+        } else if (d.year == 2027 + yearShift &&
+            d.month == 5 &&
+            (d.day == 2 || d.day == 3)) {
+          shortLbl = 'استكمال شهرية';
+          fullLbl = 'استكمال الاختبارات الشهرية الثانية (${d.day} مايو)';
+          type = 'exam';
+        }
+        setDay(
+          tabNum: 10,
+          hMonthName: 'ذو القعدة',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 11. شهر ذو الحجة 1448 هـ (مايو / يونيو 2027 م) — من 7/5 إلى 5/6 (30 يوماً)
+    {
+      final mStart = gDate(2027, 5, 7);
+      months.add(
+        _HijriMonthData(
+          num: 11,
+          name: 'ذو الحجة',
+          year: 1448 + yearShift,
+          days: 30,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 30; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (hDay >= 1 && hDay <= 16) {
+          type = 'holiday';
+          if (hDay == 8) {
+            shortLbl = 'يوم التروية';
+            fullLbl = 'يوم التروية — إجازة عيد الأضحى (8 ذو الحجة)';
+          } else if (hDay == 9) {
+            shortLbl = 'يوم عرفة';
+            fullLbl = 'يوم عرفة — إجازة عيد الأضحى (9 ذو الحجة)';
+          } else if (hDay == 10) {
+            shortLbl = 'عيد الأضحى';
+            fullLbl = 'عيد الأضحى المبارك (10 ذو الحجة)';
+          } else if (hDay >= 11 && hDay <= 13) {
+            shortLbl = 'أيام التشريق';
+            fullLbl = 'أيام التشريق — إجازة عيد الأضحى ($hDay ذو الحجة)';
+          } else if (hDay >= 14 && hDay <= 16) {
+            shortLbl = 'إجازة العيد';
+            fullLbl = 'إجازة عيد الأضحى المبارك ($hDay ذو الحجة)';
+          } else {
+            shortLbl = 'إجازة الأضحى';
+            fullLbl = 'إجازة عيد الأضحى المبارك ($hDay ذو الحجة)';
+          }
+        } else if (d.year == 2027 + yearShift && d.month == 5 && d.day == 23) {
+          shortLbl = 'عودة الدراسة';
+          fullLbl = 'العودة للدراسة بعد إجازة عيد الأضحى';
+          type = 'school';
+        }
+        setDay(
+          tabNum: 11,
+          hMonthName: 'ذو الحجة',
+          hYear: 1448 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 12. شهر محرم 1449 هـ (يونيو / يوليو 2027 م) — من 6/6 إلى 5/7 (30 يوماً)
+    {
+      final mStart = gDate(2027, 6, 6);
+      months.add(
+        _HijriMonthData(
+          num: 12,
+          name: 'محرم',
+          year: 1449 + yearShift,
+          days: 30,
+          startWeekday: mStart.weekday % 7,
+          startGreg: mStart,
+        ),
+      );
+      for (int i = 0; i < 30; i++) {
+        final d = mStart.add(Duration(days: i));
+        final hDay = i + 1;
+        String? shortLbl;
+        String? fullLbl;
+        String? type;
+        if (d.year == 2027 + yearShift &&
+            d.month == 6 &&
+            d.day >= 13 &&
+            d.day <= 17) {
+          shortLbl = 'عملية (ف2)';
+          fullLbl = 'الاختبارات العملية للفصل الثاني (${d.day} يونيو)';
+          type = 'exam';
+        } else if (d.year == 2027 + yearShift &&
+            d.month == 6 &&
+            d.day >= 20 &&
+            d.day <= 24) {
+          shortLbl = 'نهائية (ف2)';
+          fullLbl = 'الاختبارات النهائية للفصل الثاني (${d.day} يونيو)';
+          type = 'exam';
+        } else if (d.difference(gDate(2027, 6, 25)).inDays >= 0) {
+          shortLbl = 'نهاية العام';
+          fullLbl = 'إجازة نهاية العام الدراسي';
+          type = 'holiday';
+        }
+        setDay(
+          tabNum: 12,
+          hMonthName: 'محرم',
+          hYear: 1449 + yearShift,
+          hDay: hDay,
+          greg: d,
+          shortLabel: shortLbl,
+          fullLabel: fullLbl,
+          type: type,
+        );
+      }
+    }
+
+    // 12 شهراً ميلادياً من يوليو سنة البداية حتى يونيو السنة التالية
+    final gregMonths = List.generate(12, (i) {
       final mOffset = 6 + i;
       final y = startYear + (mOffset ~/ 12);
       final m = (mOffset % 12) + 1;
       return DateTime(y, m, 1);
     });
 
-    final anchorHijri = _gregorianToHijri(DateTime(startYear, 7, 15));
-    int curHYear = anchorHijri[0];
-    int curHMonth = anchorHijri[1];
-    final builtHijri = <_HijriMonthData>[];
-    for (int i = 0; i < 12; i++) {
-      final mStart = _hijriToGregorian(curHYear, curHMonth, 1);
-      int nextHYear = curHYear;
-      int nextHMonth = curHMonth + 1;
-      if (nextHMonth > 12) {
-        nextHMonth = 1;
-        nextHYear += 1;
-      }
-      final nextStart = _hijriToGregorian(nextHYear, nextHMonth, 1);
-      final monthDays = nextStart.difference(mStart).inDays.clamp(29, 30);
-      final startWeekday = mStart.weekday % 7;
+    return {
+      'months': months,
+      'gregMonths': gregMonths,
+      'events': events,
+      'hijriTexts': hijriTextMap,
+    };
+  }
 
-      builtHijri.add(
-        _HijriMonthData(
-          num: i + 1,
-          name: _hijriMonthNames[curHMonth - 1],
-          year: curHYear,
-          days: monthDays,
-          startWeekday: startWeekday,
-          startGreg: mStart,
-        ),
-      );
+  void _rebuildCalendarForDate(DateTime refDate, {bool jumpPage = false}) {
+    final startYear = refDate.month >= 7 ? refDate.year : refDate.year - 1;
+    _cycleStartYear = startYear;
 
-      curHYear = nextHYear;
-      curHMonth = nextHMonth;
-    }
-    _hijriMonths = builtHijri;
-
-    _eventByDateKey = _generateAnnualEvents(startYear);
+    final bundle = _buildPrintedCalendarBundle(startYear);
+    _hijriMonths = bundle['months'] as List<_HijriMonthData>;
+    _gregMonths = bundle['gregMonths'] as List<DateTime>;
+    _eventByDateKey = bundle['events'] as Map<String, Map<String, dynamic>>;
+    _hijriDateTextByKey = bundle['hijriTexts'] as Map<String, String>;
 
     final hIdx = _findHijriMonthIndexForDate(refDate);
     final gIdx = _findGregMonthIndexForDate(refDate);
@@ -844,338 +1426,6 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
       _hijriPageController!.jumpToPage(hIdx);
       _gregPageController!.jumpToPage(gIdx);
     }
-  }
-
-  Map<String, Map<String, dynamic>> _generateAnnualEvents(int startYear) {
-    final map = <String, Map<String, dynamic>>{};
-
-    void addEvent(
-      DateTime date,
-      String shortLabel,
-      String fullLabel,
-      String type, {
-      String? fixedHijri,
-    }) {
-      final nd = _normalizeDate(date);
-      final h = _gregorianToHijri(nd);
-      final hStr = fixedHijri ??
-          '${h[2]} ${_hijriMonthNames[(h[1] - 1).clamp(0, 11)]} ${h[0]} هـ';
-      map[_dateKey(nd)] = {
-        'date': nd,
-        'hijri': hStr,
-        'short': shortLabel,
-        'full': fullLabel,
-        'type': type,
-      };
-    }
-
-    // مواعيد العام الدراسي 1448-1449 هـ (2026-2027 م) ومولّدة تلقائياً لأي سنة قادمة بنفس الإزاحة
-    final yearShift = startYear - 2026;
-    DateTime shiftedDate(int y, int m, int d) =>
-        DateTime(y + yearShift, m, d);
-
-    addEvent(
-      shiftedDate(2026, 8, 9),
-      'بداية مكة والمدينة',
-      'انطلاق الدراسة في مكة المكرمة والمدينة المنورة وجدة والطائف',
-      'school',
-    );
-    addEvent(
-      shiftedDate(2026, 8, 23),
-      'بداية الفصل الأول',
-      'انطلاق العام الدراسي في عموم المناطق',
-      'school',
-    );
-    for (int i = 0; i < 3; i++) {
-      addEvent(
-        shiftedDate(2026, 9, 6 + i),
-        'اختبار تشخيصي',
-        'اختبار تشخيصي (${6 + i} سبتمبر)',
-        'exam',
-      );
-    }
-    addEvent(
-      shiftedDate(2026, 9, 23),
-      'اليوم الوطني',
-      'إجازة اليوم الوطني السعودي',
-      'holiday',
-    );
-    addEvent(
-      shiftedDate(2026, 9, 24),
-      'إجازة الوطني',
-      'إجازة اليوم الوطني',
-      'holiday',
-    );
-    addEvent(
-      shiftedDate(2026, 10, 25),
-      'إجازة مطولة (1)',
-      'الإجازة المطولة الأولى',
-      'holiday',
-    );
-    for (int i = 0; i < 5; i++) {
-      addEvent(
-        shiftedDate(2026, 11, 1 + i),
-        'شهرية (1)',
-        'الاختبارات الشهرية الأولى (${1 + i} نوفمبر)',
-        'exam',
-      );
-    }
-    addEvent(
-      shiftedDate(2026, 11, 8),
-      'استكمال شهرية',
-      'استكمال الاختبارات الشهرية الأولى (8 نوفمبر)',
-      'exam',
-    );
-    addEvent(
-      shiftedDate(2026, 11, 9),
-      'استكمال شهرية',
-      'استكمال الاختبارات الشهرية الأولى (9 نوفمبر)',
-      'exam',
-    );
-    addEvent(
-      shiftedDate(2026, 11, 10),
-      'اختبار مركزي',
-      'اختبار مركزي (10 نوفمبر)',
-      'exam',
-    );
-    for (int i = 0; i < 9; i++) {
-      addEvent(
-        shiftedDate(2026, 11, 20 + i),
-        'إجازة الخريف',
-        'إجازة الخريف (${20 + i} نوفمبر)',
-        'holiday',
-      );
-    }
-    addEvent(
-      shiftedDate(2026, 11, 29),
-      'إجازة مطولة (2)',
-      'الإجازة المطولة الثانية',
-      'holiday',
-    );
-    addEvent(
-      shiftedDate(2026, 11, 30),
-      'عودة الدراسة',
-      'عودة الدراسة بعد إجازة الخريف',
-      'school',
-    );
-    for (int i = 0; i < 5; i++) {
-      addEvent(
-        shiftedDate(2026, 12, 6 + i),
-        'شهرية (2)',
-        'الاختبارات الشهرية الثانية (${6 + i} ديسمبر)',
-        'exam',
-      );
-    }
-    addEvent(
-      shiftedDate(2026, 12, 15),
-      'اختبار معياري',
-      'اختبار معياري (15 ديسمبر)',
-      'exam',
-    );
-    // الاختبارات العملية والشفهية المذكورة
-    for (int i = 0; i < 5; i++) {
-      addEvent(
-        shiftedDate(2026, 12, 20 + i),
-        'عملية وشفهية',
-        'الاختبارات العملية والشفهية (${20 + i} ديسمبر)',
-        'exam',
-      );
-    }
-    addEvent(
-      shiftedDate(2026, 12, 29),
-      'اختبار معياري',
-      'اختبار معياري (29 ديسمبر)',
-      'exam',
-    );
-
-    // نهاية الفصل الأول، منتصف العام، وبداية الفصل الثاني
-    for (int i = 0; i < 4; i++) {
-      addEvent(
-        shiftedDate(2027, 1, 3 + i),
-        'نهائية (ف1)',
-        'الاختبارات النهائية للفصل الدراسي الأول (${3 + i} يناير)',
-        'exam',
-      );
-    }
-    addEvent(
-      shiftedDate(2027, 1, 7),
-      'إجازة مطولة (3)',
-      'الإجازة المطولة الثالثة',
-      'holiday',
-    );
-    for (int i = 0; i < 10; i++) {
-      addEvent(
-        shiftedDate(2027, 1, 8 + i),
-        'منتصف العام',
-        'إجازة منتصف العام الدراسي (${8 + i} يناير)',
-        'holiday',
-      );
-    }
-    addEvent(
-      shiftedDate(2027, 1, 17),
-      'بداية الفصل الثاني',
-      'انطلاق الفصل الدراسي الثاني',
-      'school',
-    );
-    addEvent(
-      shiftedDate(2027, 1, 24),
-      'اختبار تشخيصي',
-      'اختبار تشخيصي للفصل الثاني (24 يناير)',
-      'exam',
-    );
-    addEvent(
-      shiftedDate(2027, 1, 25),
-      'اختبار تشخيصي',
-      'اختبار تشخيصي للفصل الثاني (25 يناير)',
-      'exam',
-    );
-
-    // شهرية (1) - ف2 وإجازة التأسيس
-    for (int i = 0; i < 5; i++) {
-      addEvent(
-        shiftedDate(2027, 2, 14 + i),
-        'شهرية (1) - ف2',
-        'الاختبارات الشهرية الأولى للفصل الثاني (${14 + i} فبراير)',
-        'exam',
-      );
-    }
-    for (int i = 0; i < 4; i++) {
-      addEvent(
-        shiftedDate(2027, 2, 19 + i),
-        i == 2 ? 'يوم التأسيس' : 'إجازة التأسيس',
-        i == 2 ? 'يوم التأسيس السعودي' : 'إجازة يوم التأسيس',
-        'holiday',
-      );
-    }
-
-    // إجازة الفطر وعيد الفطر ويوم العلم
-    for (int i = 0; i < 12; i++) {
-      addEvent(
-        shiftedDate(2027, 2, 26).add(Duration(days: i)),
-        'إجازة الفطر',
-        'إجازة عيد الفطر المبارك',
-        'holiday',
-      );
-    }
-    addEvent(
-      shiftedDate(2027, 3, 10),
-      'عيد الفطر',
-      'عيد الفطر المبارك',
-      'holiday',
-    );
-    addEvent(
-      shiftedDate(2027, 3, 11),
-      'يوم العلم',
-      'إجازة العيد ويوم العلم السعودي',
-      'holiday',
-    );
-    addEvent(
-      shiftedDate(2027, 3, 12),
-      'إجازة العيد',
-      'إجازة عيد الفطر المبارك',
-      'holiday',
-    );
-    addEvent(
-      shiftedDate(2027, 3, 13),
-      'إجازة العيد',
-      'إجازة عيد الفطر المبارك',
-      'holiday',
-    );
-    addEvent(
-      shiftedDate(2027, 3, 14),
-      'عودة الدراسة',
-      'استئناف الدراسة بعد عيد الفطر',
-      'school',
-    );
-
-    // إجازة مطولة (4) وشهرية (2) - ف2
-    addEvent(
-      shiftedDate(2027, 4, 11),
-      'إجازة مطولة (4)',
-      'الإجازة المطولة الرابعة',
-      'holiday',
-    );
-    for (int i = 0; i < 5; i++) {
-      addEvent(
-        shiftedDate(2027, 4, 25 + i),
-        'شهرية (2) - ف2',
-        'الاختبارات الشهرية الثانية للفصل الثاني (${25 + i} أبريل)',
-        'exam',
-      );
-    }
-    addEvent(
-      shiftedDate(2027, 5, 2),
-      'استكمال شهرية',
-      'استكمال الاختبارات الشهرية الثانية (2 مايو)',
-      'exam',
-    );
-    addEvent(
-      shiftedDate(2027, 5, 3),
-      'استكمال شهرية',
-      'استكمال الاختبارات الشهرية الثانية (3 مايو)',
-      'exam',
-    );
-
-    // إجازة عيد الأضحى والعودة والعملية والنهائية ونهاية العام
-    for (int i = 0; i < 16; i++) {
-      final hDay = 1 + i;
-      String shortLabel = 'إجازة الأضحى';
-      String fullLabel = 'إجازة عيد الأضحى المبارك ($hDay ذو الحجة)';
-      if (hDay == 8) {
-        shortLabel = 'يوم التروية';
-        fullLabel = 'يوم التروية — إجازة عيد الأضحى (8 ذو الحجة)';
-      } else if (hDay == 9) {
-        shortLabel = 'يوم عرفة';
-        fullLabel = 'يوم عرفة — إجازة عيد الأضحى (9 ذو الحجة)';
-      } else if (hDay == 10) {
-        shortLabel = 'عيد الأضحى';
-        fullLabel = 'عيد الأضحى المبارك (10 ذو الحجة)';
-      } else if (hDay >= 11 && hDay <= 13) {
-        shortLabel = 'أيام التشريق';
-        fullLabel = 'أيام التشريق — إجازة عيد الأضحى ($hDay ذو الحجة)';
-      } else if (hDay >= 14 && hDay <= 16) {
-        shortLabel = 'إجازة العيد';
-        fullLabel = 'إجازة عيد الأضحى المبارك ($hDay ذو الحجة)';
-      }
-      addEvent(
-        shiftedDate(2027, 5, 7).add(Duration(days: i)),
-        shortLabel,
-        fullLabel,
-        'holiday',
-      );
-    }
-    addEvent(
-      shiftedDate(2027, 5, 23),
-      'عودة الدراسة',
-      'العودة للدراسة بعد إجازة عيد الأضحى',
-      'school',
-    );
-    for (int i = 0; i < 5; i++) {
-      addEvent(
-        shiftedDate(2027, 6, 13 + i),
-        'عملية (ف2)',
-        'الاختبارات العملية للفصل الثاني (${13 + i} يونيو)',
-        'exam',
-      );
-    }
-    for (int i = 0; i < 5; i++) {
-      addEvent(
-        shiftedDate(2027, 6, 20 + i),
-        'نهائية (ف2)',
-        'الاختبارات النهائية للفصل الثاني (${20 + i} يونيو)',
-        'exam',
-      );
-    }
-    for (int i = 0; i < 11; i++) {
-      addEvent(
-        shiftedDate(2027, 6, 25).add(Duration(days: i)),
-        'نهاية العام',
-        'إجازة نهاية العام الدراسي',
-        'holiday',
-      );
-    }
-
-    return map;
   }
 
   @override
@@ -1260,7 +1510,7 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
 
   DateTime _norm(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  String _dateKey(DateTime d) =>
+  static String _dateKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   bool _isSameDay(DateTime a, DateTime b) =>
@@ -1274,12 +1524,18 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
 
   String _hijriLabelForGreg(DateTime d) {
     final nd = _norm(d);
-    final ev = _eventByDateKey[_dateKey(nd)];
-    if (ev != null && ev['hijri'] != null) {
-      return ev['hijri'] as String;
+    final key = _dateKey(nd);
+    if (_hijriDateTextByKey.containsKey(key)) {
+      return _hijriDateTextByKey[key]!;
     }
-    final h = _gregorianToHijri(nd);
-    return '${h[2]} ${_hijriMonthNames[(h[1] - 1).clamp(0, 11)]} ${h[0]} هـ';
+    for (final m in _hijriMonths) {
+      final start = _norm(m.startGreg);
+      final diff = nd.difference(start).inDays;
+      if (diff >= 0 && diff < m.days) {
+        return '${diff + 1} ${m.name} ${m.year} هـ';
+      }
+    }
+    return '';
   }
 
   void _selectMonthTab(int idx) {
