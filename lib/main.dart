@@ -49,7 +49,6 @@ class StudentProfile {
             enrollmentAcademicStartYear ?? _currentAcademicStartYear(DateTime.now());
 
   static int _currentAcademicStartYear(DateTime now) {
-    // السنة الدراسية تبدأ عادةً في أغسطس/سبتمبر، والانتقال للعام التالي يظهر بوضوح مع بداية العام الدراسي الجديد
     return now.month >= 8 ? now.year : now.year - 1;
   }
 
@@ -741,7 +740,6 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
 
   static DateTime _normalizeDate(DateTime d) => DateTime(d.year, d.month, d.day);
 
-  // تحويل تقريبي دقيق للتقويم الهجري المجدول لتوليد التقويم لأي سنة تلقائياً
   static DateTime _hijriToGregorian(int hYear, int hMonth, int hDay) {
     final jd = ((11 * hYear + 3) ~/ 30) +
         354 * hYear +
@@ -792,7 +790,6 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
     final startYear = refDate.month >= 7 ? refDate.year : refDate.year - 1;
     _cycleStartYear = startYear;
 
-    // 12 شهراً ميلادياً من يوليو سنة البداية حتى يونيو السنة التالية
     _gregMonths = List.generate(12, (i) {
       final mOffset = 6 + i;
       final y = startYear + (mOffset ~/ 12);
@@ -800,7 +797,6 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
       return DateTime(y, m, 1);
     });
 
-    // 12 شهراً هجرياً مرتبطة ببداية السنة الدراسية الحالية
     final anchorHijri = _gregorianToHijri(DateTime(startYear, 7, 15));
     int curHYear = anchorHijri[0];
     int curHMonth = anchorHijri[1];
@@ -853,10 +849,17 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
   Map<String, Map<String, dynamic>> _generateAnnualEvents(int startYear) {
     final map = <String, Map<String, dynamic>>{};
 
-    void addEvent(DateTime date, String shortLabel, String fullLabel, String type) {
+    void addEvent(
+      DateTime date,
+      String shortLabel,
+      String fullLabel,
+      String type, {
+      String? fixedHijri,
+    }) {
       final nd = _normalizeDate(date);
       final h = _gregorianToHijri(nd);
-      final hStr = '${h[2]} ${_hijriMonthNames[(h[1] - 1).clamp(0, 11)]} ${h[0]} هـ';
+      final hStr = fixedHijri ??
+          '${h[2]} ${_hijriMonthNames[(h[1] - 1).clamp(0, 11)]} ${h[0]} هـ';
       map[_dateKey(nd)] = {
         'date': nd,
         'hijri': hStr,
@@ -866,70 +869,290 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
       };
     }
 
-    // مواعيد سنوية تلقائية لكل عام دراسي
+    // مواعيد العام الدراسي 1448-1449 هـ (2026-2027 م) ومولّدة تلقائياً لأي سنة قادمة بنفس الإزاحة
+    final yearShift = startYear - 2026;
+    DateTime shiftedDate(int y, int m, int d) =>
+        DateTime(y + yearShift, m, d);
+
     addEvent(
-      DateTime(startYear, 8, 23),
-      'بداية الفصل الأول',
-      'انطلاق العام الدراسي الجديد ($startYear م)',
+      shiftedDate(2026, 8, 9),
+      'بداية مكة والمدينة',
+      'انطلاق الدراسة في مكة المكرمة والمدينة المنورة وجدة والطائف',
       'school',
     );
     addEvent(
-      DateTime(startYear, 9, 23),
+      shiftedDate(2026, 8, 23),
+      'بداية الفصل الأول',
+      'انطلاق العام الدراسي في عموم المناطق',
+      'school',
+    );
+    for (int i = 0; i < 3; i++) {
+      addEvent(
+        shiftedDate(2026, 9, 6 + i),
+        'اختبار تشخيصي',
+        'اختبار تشخيصي (${6 + i} سبتمبر)',
+        'exam',
+      );
+    }
+    addEvent(
+      shiftedDate(2026, 9, 23),
       'اليوم الوطني',
       'إجازة اليوم الوطني السعودي',
       'holiday',
     );
-
-    // إجازة الخريف واختبارات شهرية وعملية ونهائية للفصل الأول
+    addEvent(
+      shiftedDate(2026, 9, 24),
+      'إجازة الوطني',
+      'إجازة اليوم الوطني',
+      'holiday',
+    );
+    addEvent(
+      shiftedDate(2026, 10, 25),
+      'إجازة مطولة (1)',
+      'الإجازة المطولة الأولى',
+      'holiday',
+    );
+    for (int i = 0; i < 5; i++) {
+      addEvent(
+        shiftedDate(2026, 11, 1 + i),
+        'شهرية (1)',
+        'الاختبارات الشهرية الأولى (${1 + i} نوفمبر)',
+        'exam',
+      );
+    }
+    addEvent(
+      shiftedDate(2026, 11, 8),
+      'استكمال شهرية',
+      'استكمال الاختبارات الشهرية الأولى (8 نوفمبر)',
+      'exam',
+    );
+    addEvent(
+      shiftedDate(2026, 11, 9),
+      'استكمال شهرية',
+      'استكمال الاختبارات الشهرية الأولى (9 نوفمبر)',
+      'exam',
+    );
+    addEvent(
+      shiftedDate(2026, 11, 10),
+      'اختبار مركزي',
+      'اختبار مركزي (10 نوفمبر)',
+      'exam',
+    );
     for (int i = 0; i < 9; i++) {
       addEvent(
-        DateTime(startYear, 11, 20 + i),
+        shiftedDate(2026, 11, 20 + i),
         'إجازة الخريف',
         'إجازة الخريف (${20 + i} نوفمبر)',
         'holiday',
       );
     }
+    addEvent(
+      shiftedDate(2026, 11, 29),
+      'إجازة مطولة (2)',
+      'الإجازة المطولة الثانية',
+      'holiday',
+    );
+    addEvent(
+      shiftedDate(2026, 11, 30),
+      'عودة الدراسة',
+      'عودة الدراسة بعد إجازة الخريف',
+      'school',
+    );
     for (int i = 0; i < 5; i++) {
       addEvent(
-        DateTime(startYear, 12, 6 + i),
+        shiftedDate(2026, 12, 6 + i),
         'شهرية (2)',
-        'الاختبارات الشهرية للفصل الأول (${6 + i} ديسمبر)',
+        'الاختبارات الشهرية الثانية (${6 + i} ديسمبر)',
         'exam',
       );
     }
+    addEvent(
+      shiftedDate(2026, 12, 15),
+      'اختبار معياري',
+      'اختبار معياري (15 ديسمبر)',
+      'exam',
+    );
+    // الاختبارات العملية والشفهية المذكورة
+    for (int i = 0; i < 5; i++) {
+      addEvent(
+        shiftedDate(2026, 12, 20 + i),
+        'عملية وشفهية',
+        'الاختبارات العملية والشفهية (${20 + i} ديسمبر)',
+        'exam',
+      );
+    }
+    addEvent(
+      shiftedDate(2026, 12, 29),
+      'اختبار معياري',
+      'اختبار معياري (29 ديسمبر)',
+      'exam',
+    );
+
+    // نهاية الفصل الأول، منتصف العام، وبداية الفصل الثاني
     for (int i = 0; i < 4; i++) {
       addEvent(
-        DateTime(startYear + 1, 1, 3 + i),
+        shiftedDate(2027, 1, 3 + i),
         'نهائية (ف1)',
-        'الاختبارات النهائية للفصل الأول (${3 + i} يناير)',
+        'الاختبارات النهائية للفصل الدراسي الأول (${3 + i} يناير)',
         'exam',
       );
     }
+    addEvent(
+      shiftedDate(2027, 1, 7),
+      'إجازة مطولة (3)',
+      'الإجازة المطولة الثالثة',
+      'holiday',
+    );
     for (int i = 0; i < 10; i++) {
       addEvent(
-        DateTime(startYear + 1, 1, 8 + i),
+        shiftedDate(2027, 1, 8 + i),
         'منتصف العام',
         'إجازة منتصف العام الدراسي (${8 + i} يناير)',
         'holiday',
       );
     }
     addEvent(
-      DateTime(startYear + 1, 1, 18),
+      shiftedDate(2027, 1, 17),
       'بداية الفصل الثاني',
       'انطلاق الفصل الدراسي الثاني',
       'school',
     );
+    addEvent(
+      shiftedDate(2027, 1, 24),
+      'اختبار تشخيصي',
+      'اختبار تشخيصي للفصل الثاني (24 يناير)',
+      'exam',
+    );
+    addEvent(
+      shiftedDate(2027, 1, 25),
+      'اختبار تشخيصي',
+      'اختبار تشخيصي للفصل الثاني (25 يناير)',
+      'exam',
+    );
+
+    // شهرية (1) - ف2 وإجازة التأسيس
+    for (int i = 0; i < 5; i++) {
+      addEvent(
+        shiftedDate(2027, 2, 14 + i),
+        'شهرية (1) - ف2',
+        'الاختبارات الشهرية الأولى للفصل الثاني (${14 + i} فبراير)',
+        'exam',
+      );
+    }
     for (int i = 0; i < 4; i++) {
       addEvent(
-        DateTime(startYear + 1, 2, 19 + i),
-        'يوم التأسيس',
-        'إجازة يوم التأسيس السعودي (${19 + i} فبراير)',
+        shiftedDate(2027, 2, 19 + i),
+        i == 2 ? 'يوم التأسيس' : 'إجازة التأسيس',
+        i == 2 ? 'يوم التأسيس السعودي' : 'إجازة يوم التأسيس',
         'holiday',
       );
     }
+
+    // إجازة الفطر وعيد الفطر ويوم العلم
+    for (int i = 0; i < 12; i++) {
+      addEvent(
+        shiftedDate(2027, 2, 26).add(Duration(days: i)),
+        'إجازة الفطر',
+        'إجازة عيد الفطر المبارك',
+        'holiday',
+      );
+    }
+    addEvent(
+      shiftedDate(2027, 3, 10),
+      'عيد الفطر',
+      'عيد الفطر المبارك',
+      'holiday',
+    );
+    addEvent(
+      shiftedDate(2027, 3, 11),
+      'يوم العلم',
+      'إجازة العيد ويوم العلم السعودي',
+      'holiday',
+    );
+    addEvent(
+      shiftedDate(2027, 3, 12),
+      'إجازة العيد',
+      'إجازة عيد الفطر المبارك',
+      'holiday',
+    );
+    addEvent(
+      shiftedDate(2027, 3, 13),
+      'إجازة العيد',
+      'إجازة عيد الفطر المبارك',
+      'holiday',
+    );
+    addEvent(
+      shiftedDate(2027, 3, 14),
+      'عودة الدراسة',
+      'استئناف الدراسة بعد عيد الفطر',
+      'school',
+    );
+
+    // إجازة مطولة (4) وشهرية (2) - ف2
+    addEvent(
+      shiftedDate(2027, 4, 11),
+      'إجازة مطولة (4)',
+      'الإجازة المطولة الرابعة',
+      'holiday',
+    );
     for (int i = 0; i < 5; i++) {
       addEvent(
-        DateTime(startYear + 1, 6, 13 + i),
+        shiftedDate(2027, 4, 25 + i),
+        'شهرية (2) - ف2',
+        'الاختبارات الشهرية الثانية للفصل الثاني (${25 + i} أبريل)',
+        'exam',
+      );
+    }
+    addEvent(
+      shiftedDate(2027, 5, 2),
+      'استكمال شهرية',
+      'استكمال الاختبارات الشهرية الثانية (2 مايو)',
+      'exam',
+    );
+    addEvent(
+      shiftedDate(2027, 5, 3),
+      'استكمال شهرية',
+      'استكمال الاختبارات الشهرية الثانية (3 مايو)',
+      'exam',
+    );
+
+    // إجازة عيد الأضحى والعودة والعملية والنهائية ونهاية العام
+    for (int i = 0; i < 16; i++) {
+      final hDay = 1 + i;
+      String shortLabel = 'إجازة الأضحى';
+      String fullLabel = 'إجازة عيد الأضحى المبارك ($hDay ذو الحجة)';
+      if (hDay == 8) {
+        shortLabel = 'يوم التروية';
+        fullLabel = 'يوم التروية — إجازة عيد الأضحى (8 ذو الحجة)';
+      } else if (hDay == 9) {
+        shortLabel = 'يوم عرفة';
+        fullLabel = 'يوم عرفة — إجازة عيد الأضحى (9 ذو الحجة)';
+      } else if (hDay == 10) {
+        shortLabel = 'عيد الأضحى';
+        fullLabel = 'عيد الأضحى المبارك (10 ذو الحجة)';
+      } else if (hDay >= 11 && hDay <= 13) {
+        shortLabel = 'أيام التشريق';
+        fullLabel = 'أيام التشريق — إجازة عيد الأضحى ($hDay ذو الحجة)';
+      } else if (hDay >= 14 && hDay <= 16) {
+        shortLabel = 'إجازة العيد';
+        fullLabel = 'إجازة عيد الأضحى المبارك ($hDay ذو الحجة)';
+      }
+      addEvent(
+        shiftedDate(2027, 5, 7).add(Duration(days: i)),
+        shortLabel,
+        fullLabel,
+        'holiday',
+      );
+    }
+    addEvent(
+      shiftedDate(2027, 5, 23),
+      'عودة الدراسة',
+      'العودة للدراسة بعد إجازة عيد الأضحى',
+      'school',
+    );
+    for (int i = 0; i < 5; i++) {
+      addEvent(
+        shiftedDate(2027, 6, 13 + i),
         'عملية (ف2)',
         'الاختبارات العملية للفصل الثاني (${13 + i} يونيو)',
         'exam',
@@ -937,46 +1160,19 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
     }
     for (int i = 0; i < 5; i++) {
       addEvent(
-        DateTime(startYear + 1, 6, 20 + i),
+        shiftedDate(2027, 6, 20 + i),
         'نهائية (ف2)',
         'الاختبارات النهائية للفصل الثاني (${20 + i} يونيو)',
         'exam',
       );
     }
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < 11; i++) {
       addEvent(
-        DateTime(startYear + 1, 6, 25 + i),
+        shiftedDate(2027, 6, 25).add(Duration(days: i)),
         'نهاية العام',
-        'إجازة نهاية العام الدراسي (${25 + i} يونيو)',
+        'إجازة نهاية العام الدراسي',
         'holiday',
       );
-    }
-
-    // رمضان وعيد الفطر وعيد الأضحى تلقائياً بحسب السنة الهجرية المقابلة
-    final hAnchor = _gregorianToHijri(DateTime(startYear, 9, 1))[0];
-    for (int yOff = 0; yOff <= 1; yOff++) {
-      final hy = hAnchor + yOff;
-      // أواخر رمضان وعيد الفطر (1 شوال)
-      final eidFitr = _hijriToGregorian(hy, 10, 1);
-      for (int d = -4; d <= 3; d++) {
-        final dt = eidFitr.add(Duration(days: d));
-        addEvent(
-          dt,
-          d == 0 ? 'عيد الفطر' : 'إجازة الفطر',
-          d == 0 ? 'عيد الفطر المبارك' : 'إجازة عيد الفطر المبارك',
-          'holiday',
-        );
-      }
-      // عيد الأضحى (10 ذو الحجة)
-      final eidAdha = _hijriToGregorian(hy, 12, 10);
-      for (int d = -2; d <= 4; d++) {
-        final dt = eidAdha.add(Duration(days: d));
-        String shortLbl = 'إجازة الأضحى';
-        if (d == -1) shortLbl = 'يوم عرفة';
-        if (d == 0) shortLbl = 'عيد الأضحى';
-        if (d >= 1 && d <= 3) shortLbl = 'أيام التشريق';
-        addEvent(dt, shortLbl, '$shortLbl — إجازة عيد الأضحى المبارك', 'holiday');
-      }
     }
 
     return map;
@@ -1045,7 +1241,8 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
     final previousToday = _today;
     final actualToday = _normalizeDate(DateTime.now());
     final dayChanged = !_isSameDay(previousToday, actualToday);
-    final newStartYear = actualToday.month >= 7 ? actualToday.year : actualToday.year - 1;
+    final newStartYear =
+        actualToday.month >= 7 ? actualToday.year : actualToday.year - 1;
     final cycleChanged = newStartYear != _cycleStartYear;
 
     if (!dayChanged && !cycleChanged) return;
@@ -1225,16 +1422,19 @@ class _AcademicCalendarTabState extends State<AcademicCalendarTab>
                         : const Color(0xFFEDE7F6),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color:
-                          isWithinWeek ? Colors.amber : Colors.deepPurple.shade200,
+                      color: isWithinWeek
+                          ? Colors.amber
+                          : Colors.deepPurple.shade200,
                     ),
                   ),
                   child: Text(
                     isWithinWeek
                         ? '🔔 تنبيه قبل أسبوع: باقي على اختبار $examType أسبوع أو أقل ($remaining يوم).'
                         : '🔔 تذكير قبل أسبوع مفعّل: سيتم تذكيرك قبل موعد اختبار $examType بـ 7 أيام.',
-                    style:
-                        const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
               ],
